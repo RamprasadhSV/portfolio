@@ -1,0 +1,462 @@
+---
+// A flippable postcard: photo front, vintage back (styles A to D, see BUILD_BRIEF.md > Postcards).
+// Sizes scale with the card width (designed at 340 px) through container query units.
+import '@fontsource/caveat/500.css';
+import '@fontsource/homemade-apple';
+import '@fontsource/la-belle-aurore';
+import '@fontsource/pinyon-script';
+import '@fontsource/im-fell-english-sc';
+import Photo from './Photo.astro';
+
+export type BackStyle = 'A' | 'B' | 'C' | 'D';
+
+interface Props {
+  num: string;
+  place: string;
+  note: string;
+  monthYear: string;
+  photo?: string;
+  backStyle?: BackStyle;
+  /** 0 deep red, 1 green, 2 blue, 3 brown */
+  ink?: number;
+  tilt?: number;
+  flipped?: boolean;
+  time?: string;
+}
+
+const {
+  num,
+  place,
+  note,
+  monthYear,
+  photo,
+  backStyle = 'A',
+  ink = 0,
+  tilt = 0,
+  flipped = false,
+  time = '8 AM',
+} = Astro.props;
+
+const inks = ['#8E2F2A', '#2F5A4A', '#2E4A6E', '#6B4A1F'];
+const noteId = `pc-note-${num}`;
+const placeUpper = place.toUpperCase();
+---
+
+<div class="pc" style={`--tilt:${tilt}deg`}>
+  <button
+    type="button"
+    class="pc-btn"
+    data-postcard
+    data-place={place}
+    aria-pressed={flipped ? 'true' : 'false'}
+    aria-label={`${flipped ? 'Show photo side' : 'Turn over'}: ${place}`}
+    aria-describedby={noteId}
+  >
+    <span class:list={['pc-inner', { 'is-flipped': flipped }]}>
+      <span class="face front">
+        <span class="front-photo">
+          <Photo id={photo} quiet sizes="(max-width: 720px) 90vw, 400px" widths={[400, 800]} />
+          <span class="front-place">{place}</span>
+        </span>
+      </span>
+
+      <!-- All four styles are in the markup; data-style picks one (so a page can shuffle them on load). -->
+      <span class="face back" data-back data-style={backStyle.toLowerCase()}>
+        <span class="a-head" data-only="a">
+          <span class="a-title">Post Card</span>
+          <span class="a-sub">
+            <span>CORRESPONDENCE</span>
+            <span>ADDRESS ONLY</span>
+          </span>
+        </span>
+        <span class="a-stampbox" data-only="a"></span>
+        <span class="b-title" data-only="b">POST CARD</span>
+        <span class="c-msg" data-only="c">THIS SPACE FOR WRITING MESSAGES</span>
+        <span class="c-addr" data-only="c">THIS SPACE FOR THE ADDRESS ONLY</span>
+        <span class="d-title" data-only="d">Carte Postale</span>
+        <span class="d-mark" data-only="d">
+          {placeUpper}
+          <br />
+          {monthYear}
+        </span>
+
+        <span class="divider"></span>
+
+        <span class="note" id={noteId}>
+          {note}
+          <span class="sign">Ram</span>
+        </span>
+
+        <span class="address">
+          <span class="addr-line">To whoever</span>
+          <span class="addr-line indent">reads this,</span>
+          <span class="addr-line empty"></span>
+        </span>
+
+        <span class="stamp" data-stamp style={`--ink:${inks[ink % 4]};--stamp-tilt:${Number(num) % 2 ? 3 : -2}deg`}>
+          <span class="stamp-ink">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#F4ECD8" stroke-width="1.4" aria-hidden="true">
+              <path d="M12 21V11"></path>
+              <path d="M12 11c0-4 3-7 7-7 0 4-3 7-7 7z"></path>
+              <path d="M12 14c0-3-2.5-5-6-5 0 3 2.5 5 6 5z"></path>
+            </svg>
+            <span class="stamp-word">POSTE · 5</span>
+          </span>
+        </span>
+
+        <svg class="waves" data-only="a b c" viewBox="0 0 80 40" fill="none" stroke="rgba(31,26,18,0.6)" stroke-width="1.3" aria-hidden="true">
+          <path d="M0 6c10-5 20 5 30 0s20-5 30 0 15 4 20 0"></path>
+          <path d="M0 16c10-5 20 5 30 0s20-5 30 0 15 4 20 0"></path>
+          <path d="M0 26c10-5 20 5 30 0s20-5 30 0 15 4 20 0"></path>
+          <path d="M0 36c10-5 20 5 30 0s20-5 30 0 15 4 20 0"></path>
+        </svg>
+        <span class="postmark" data-only="a b c" aria-hidden="true">
+          {placeUpper}
+          <span class="pm-date">{monthYear}</span>
+          {time}
+        </span>
+      </span>
+    </span>
+  </button>
+</div>
+
+<style>
+  .pc {
+    transform: rotate(var(--tilt));
+  }
+
+  .pc-btn {
+    container-type: inline-size;
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    perspective: 1400px;
+    transition: transform 0.3s ease;
+  }
+
+  .pc-btn:hover {
+    transform: translateY(-6px);
+  }
+
+  .pc-inner {
+    --u: calc(100cqw / 340); /* 1 design px at 340 px wide */
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform var(--flip) var(--ease);
+  }
+
+  .pc-inner.is-flipped {
+    transform: rotateY(180deg);
+  }
+
+  .face {
+    position: absolute;
+    inset: 0;
+    display: block;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    text-align: left;
+  }
+
+  /* Front */
+  .front {
+    background: #fff;
+    padding: calc(var(--u) * 12);
+    box-shadow: 0 14px 36px rgba(40, 30, 10, 0.14);
+  }
+
+  .front-photo {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .front-place {
+    position: absolute;
+    left: calc(var(--u) * 14);
+    bottom: calc(var(--u) * 8);
+    font-family: Caveat, cursive;
+    font-weight: 500;
+    font-size: calc(var(--u) * 26);
+    line-height: 1.1;
+    color: #fff;
+    /* Keeps the white handwriting readable on light photos. */
+    text-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.55),
+      0 0 14px rgba(0, 0, 0, 0.4);
+  }
+
+  /* Back: shared */
+  .back {
+    transform: rotateY(180deg);
+    overflow: hidden;
+    border-radius: 3px;
+    box-shadow: 0 14px 36px rgba(40, 30, 10, 0.18);
+    color: #1f1a12;
+  }
+
+  /* Show only the decorations of the chosen style. */
+  .back[data-style='a'] [data-only]:not([data-only~='a']),
+  .back[data-style='b'] [data-only]:not([data-only~='b']),
+  .back[data-style='c'] [data-only]:not([data-only~='c']),
+  .back[data-style='d'] [data-only]:not([data-only~='d']) {
+    display: none !important;
+  }
+
+  .back[data-style='a'] {
+    background:
+      radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, 0) 55%, rgba(120, 80, 30, 0.32) 100%),
+      #e9d7b2;
+  }
+  .back[data-style='b'] {
+    background:
+      radial-gradient(circle at 82% 72%, rgba(150, 105, 45, 0.22) 0, rgba(150, 105, 45, 0) 22%),
+      radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 60%, rgba(110, 80, 40, 0.22) 100%),
+      #f1e7cf;
+  }
+  .back[data-style='c'] {
+    background:
+      radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 45%, rgba(95, 60, 20, 0.4) 100%),
+      #dcc396;
+  }
+  .back[data-style='d'] {
+    background:
+      radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 50%, rgba(60, 80, 85, 0.32) 100%),
+      #c3d1d2;
+  }
+
+  .back > span,
+  .back > svg {
+    position: absolute;
+    display: block;
+  }
+
+  .a-head {
+    left: 0;
+    right: 0;
+    top: 8%;
+    text-align: center;
+  }
+  .a-title {
+    display: block;
+    font-family: 'Pinyon Script', cursive;
+    font-size: calc(var(--u) * 30);
+    line-height: 1;
+    color: #2b2416;
+  }
+  .a-sub {
+    display: flex;
+    justify-content: center;
+    gap: calc(var(--u) * 46);
+    margin-top: calc(var(--u) * 4);
+    font-family: 'IM Fell English SC', serif;
+    font-size: calc(var(--u) * 8);
+    letter-spacing: 0.08em;
+    color: #3a3020;
+  }
+  .a-stampbox {
+    top: 7%;
+    right: 4%;
+    width: calc(var(--u) * 60);
+    height: calc(var(--u) * 70);
+    border: 1px solid #3a3020;
+  }
+
+  .b-title {
+    left: 0;
+    right: 30%;
+    top: 8%;
+    text-align: center;
+    font-family: 'IM Fell English SC', serif;
+    font-size: calc(var(--u) * 20);
+    letter-spacing: 0.35em;
+    color: rgba(43, 36, 22, 0.75);
+  }
+
+  .c-msg,
+  .c-addr {
+    font-family: 'IM Fell English SC', serif;
+    letter-spacing: 0.06em;
+    color: #3a3020;
+  }
+  .c-msg {
+    left: 5%;
+    top: 5%;
+    font-size: calc(var(--u) * 8);
+  }
+  .c-addr {
+    left: 53%;
+    bottom: 5%;
+    font-size: calc(var(--u) * 7);
+  }
+
+  .d-title {
+    left: 6%;
+    top: 9%;
+    font-family: 'IM Fell English SC', serif;
+    font-size: calc(var(--u) * 18);
+    letter-spacing: 0.12em;
+    color: #2b2416;
+  }
+  .d-mark {
+    right: 26%;
+    top: 9%;
+    padding: calc(var(--u) * 4) calc(var(--u) * 8);
+    border: 1.5px solid rgba(43, 36, 22, 0.7);
+    transform: rotate(-6deg);
+    font-family: 'IM Fell English SC', serif;
+    font-size: calc(var(--u) * 10);
+    line-height: 1.2;
+    letter-spacing: 0.08em;
+    color: rgba(43, 36, 22, 0.8);
+    text-align: center;
+  }
+
+  .divider {
+    left: 51%;
+    top: 26%;
+    bottom: 10%;
+    width: 1px;
+    background: rgba(43, 36, 22, 0.55);
+  }
+
+  .note {
+    left: 5%;
+    top: 28%;
+    width: 42%;
+    font-family: 'Homemade Apple', cursive;
+    font-size: calc(var(--u) * 12);
+    line-height: 1.75;
+    color: #1f1a12;
+  }
+
+  .sign {
+    display: block;
+    margin-top: calc(var(--u) * 6);
+  }
+
+  .address {
+    left: 55%;
+    right: 5%;
+    top: 52%;
+    display: flex !important;
+    flex-direction: column;
+    gap: calc(var(--u) * 4);
+  }
+
+  .addr-line {
+    display: block;
+    border-bottom: 1px solid rgba(43, 36, 22, 0.35);
+    font-family: 'La Belle Aurore', cursive;
+    font-size: calc(var(--u) * 18);
+    line-height: 1.2;
+  }
+  .addr-line.indent {
+    padding-left: calc(var(--u) * 18);
+  }
+  .addr-line.empty {
+    height: calc(var(--u) * 22);
+  }
+
+  .stamp {
+    top: 7%;
+    right: 4%;
+    width: calc(var(--u) * 50);
+    height: calc(var(--u) * 60);
+    padding: calc(var(--u) * 3);
+    background: #f4ecd8;
+    border: calc(var(--u) * 3) dotted #e9d7b2;
+    box-shadow: 0 1px 4px rgba(60, 40, 10, 0.3);
+    transform: rotate(var(--stamp-tilt, -2deg));
+  }
+  .back[data-style='a'] .stamp {
+    top: 9%;
+    right: 5.5%;
+  }
+  .back[data-style='d'] .stamp {
+    border-color: #c3d1d2;
+  }
+
+  .stamp-ink {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--u) * 2);
+    width: 100%;
+    height: 100%;
+    background: var(--ink);
+    outline: 1px solid rgba(244, 236, 216, 0.7);
+    outline-offset: -4px;
+  }
+  .stamp-ink svg {
+    width: calc(var(--u) * 22);
+    height: calc(var(--u) * 22);
+  }
+  .stamp-word {
+    font-family: 'IM Fell English SC', serif;
+    font-size: calc(var(--u) * 7);
+    letter-spacing: 0.08em;
+    color: #f4ecd8;
+  }
+
+  .waves {
+    top: 11%;
+    right: 16%;
+    width: calc(var(--u) * 74);
+    height: calc(var(--u) * 38);
+    opacity: 0.85;
+  }
+
+  .postmark {
+    top: 6%;
+    right: 19%;
+    width: calc(var(--u) * 66);
+    height: calc(var(--u) * 66);
+    border: 1.5px solid rgba(31, 26, 18, 0.65);
+    border-radius: 999px;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transform: rotate(-10deg);
+    font-family: 'IM Fell English SC', serif;
+    font-size: calc(var(--u) * 8);
+    line-height: 1.1;
+    letter-spacing: 0.06em;
+    color: rgba(31, 26, 18, 0.75);
+    text-align: center;
+  }
+
+  .pm-date {
+    display: block;
+    margin: calc(var(--u) * 2) 0;
+    font-size: calc(var(--u) * 10);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pc-btn:hover {
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-postcard]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const flipped = btn.getAttribute('aria-pressed') !== 'true';
+      btn.setAttribute('aria-pressed', String(flipped));
+      btn.setAttribute('aria-label', `${flipped ? 'Show photo side' : 'Turn over'}: ${btn.dataset.place}`);
+      btn.querySelector('.pc-inner')?.classList.toggle('is-flipped', flipped);
+    });
+  });
+</script>

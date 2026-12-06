@@ -1,0 +1,553 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Photo from '../components/Photo.astro';
+import SdgBadges from '../components/SdgBadges.astro';
+import site from '../data/site.json';
+import publications from '../data/publications.json';
+import roles from '../data/roles.json';
+import { inline } from '../lib/inline';
+
+const all = await getCollection('projects');
+
+const featured = all
+  .filter((p) => p.data.featured)
+  .sort((a, b) => (a.data.featuredOrder ?? 99) - (b.data.featuredOrder ?? 99));
+
+const grid = all
+  .filter((p) => p.data.inGrid && p.data.theme)
+  .sort((a, b) => b.data.sortDate.getTime() - a.data.sortDate.getTime());
+
+const themes = ['All', 'Bioprocess', 'Molecular', 'Environment', 'Field and soil'];
+---
+
+<Base title="Work" description="Theses, start-up work and course projects across bioprocessing, field agronomy, molecular biology and environmental engineering.">
+  <Header slot="header" current="work" />
+
+  <section class="wrap page-head">
+    <p class="mono">Work</p>
+    <h1 class="page-title">From bench to field</h1>
+    <p class="page-sub">
+      Theses, start-up work and course projects across bioprocessing, field agronomy, molecular biology and environmental engineering. Each one started with a question worth answering.
+    </p>
+  </section>
+
+  <!-- Featured -->
+  <section class="wrap featured" aria-labelledby="featured-label">
+    <h2 id="featured-label" class="mono-sm featured-label">Featured</h2>
+    <div class="featured-grid">
+      {
+        featured.map((p) => (
+          <article class="feat" id={p.id}>
+            <div class="feat-photo">
+              <Photo id={p.data.photo} sizes="(max-width: 960px) 100vw, 600px" widths={[480, 800, 1200]} />
+              <div class="feat-badges">
+                <SdgBadges goals={p.data.sdgs} variant="chip" />
+              </div>
+            </div>
+            <p class="mono-sm feat-label">{p.data.label}</p>
+            <p class="feat-position">{p.data.position}</p>
+            <h3 class="feat-hook" set:html={inline(p.data.hook)} />
+            <p class="feat-line" set:html={inline(p.data.projectLine ?? p.data.oneLine)} />
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- All projects -->
+  <section class="band" aria-labelledby="all-title">
+    <div class="wrap">
+      <div class="all-head">
+        <h2 id="all-title" class="sub-title">All projects</h2>
+        <div class="filters" role="group" aria-label="Filter projects by theme">
+          {
+            themes.map((t) => (
+              <button type="button" class="filter" data-filter={t} aria-pressed={t === 'All' ? 'true' : 'false'}>
+                {t}
+              </button>
+            ))
+          }
+        </div>
+      </div>
+      <p class="all-sub">
+        Newest first.
+        <span class="visually-hidden" aria-live="polite" data-filter-status></span>
+      </p>
+      <ul class="grid" role="list">
+        {
+          grid.map((p) => (
+            <li class="proj" id={`all-${p.id}`} data-theme={p.data.theme}>
+              <p class="proj-theme">{p.data.theme}</p>
+              <h3 class="proj-title" set:html={inline(p.data.title)} />
+              <p class="proj-line" set:html={inline(p.data.oneLine)} />
+              <p class="proj-meta">{p.data.meta}</p>
+              <SdgBadges goals={p.data.sdgs} />
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <!-- Publications -->
+  <section class="wrap block" id="publications" aria-labelledby="pubs-title">
+    <div class="pubs-head">
+      <h2 id="pubs-title" class="sub-title">Publications</h2>
+      <a class="pill pill--outline-ink" href={site.scholar}>Google Scholar</a>
+    </div>
+    <ul class="pubs" role="list">
+      {
+        publications.map((pub) => (
+          <li>
+            {pub.doi ? (
+              <a class="pub" href={pub.doi}>
+                <span class="pub-when">
+                  {pub.year} · {pub.role}
+                </span>
+                <span class="pub-text">
+                  <span class="pub-title">{pub.title}</span>
+                  <em class="pub-venue">{pub.venue}</em>
+                </span>
+              </a>
+            ) : (
+              <div class="pub">
+                <span class="pub-when">
+                  {pub.year} · {pub.role}
+                </span>
+                <span class="pub-text">
+                  <span class="pub-title">{pub.title}</span>
+                  <em class="pub-venue">{pub.venue}</em>
+                </span>
+              </div>
+            )}
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <!-- Roles -->
+  <section class="wrap block" aria-labelledby="roles-title">
+    <h2 id="roles-title" class="sub-title roles-title">Roles</h2>
+    <ul class="roles" role="list">
+      {
+        roles.roles.map((r) => (
+          <li class="role">
+            <span class="role-when">{r.when}</span>
+            <span class="role-name">{r.role}</span>
+            <span class="role-org">{r.org}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <!-- Beyond the lab -->
+  <section class="wrap beyond-block" aria-labelledby="beyond-title">
+    <h2 id="beyond-title" class="sub-title">Beyond the lab</h2>
+    <p class="section-sub beyond-sub">{roles.beyondSubline}</p>
+    <ul class="beyond" role="list">
+      {
+        roles.beyond.map((b) => (
+          <li class="beyond-card">
+            <span class="beyond-role">{b.role}</span>
+            <span class="beyond-org">{b.org}</span>
+            <span class="beyond-when">{b.when}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <Footer slot="footer" variant="inner" />
+</Base>
+
+<style>
+  ul[role='list'] {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Header */
+  .page-head {
+    padding-top: 96px;
+    padding-bottom: 56px;
+  }
+  .page-head .mono {
+    margin-bottom: 20px;
+  }
+  .page-title {
+    font-size: clamp(44px, 6vw, 88px);
+    line-height: 1;
+    letter-spacing: -0.035em;
+  }
+  .page-sub {
+    margin-top: 28px;
+    font-size: 20px;
+    line-height: 1.5;
+    color: var(--ink-2);
+    max-width: 680px;
+  }
+
+  .sub-title {
+    font-size: 48px;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+  }
+
+  /* Featured */
+  .featured {
+    padding-bottom: 96px;
+  }
+  .featured-label {
+    font-weight: 400;
+    font-family: var(--font-mono);
+    letter-spacing: 0.06em;
+    margin-bottom: 24px;
+  }
+  .featured-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
+    gap: 40px 28px;
+  }
+  .feat {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    scroll-margin-top: 24px;
+  }
+  .feat-photo {
+    position: relative;
+    height: 360px;
+    border-radius: 20px;
+    overflow: hidden;
+    background: var(--tile);
+  }
+  .feat-badges {
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 20px;
+  }
+  /* Keep the placeholder label clear of the badges. */
+  .feat-photo :global(.ph) {
+    align-items: flex-start;
+  }
+  .feat-label {
+    margin-top: 4px;
+  }
+  .feat-position {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--green);
+  }
+  .feat-hook {
+    font-size: 28px;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .feat-line {
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+
+  /* All projects */
+  .band {
+    background: var(--band);
+    padding: 96px 0;
+  }
+  .all-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 24px;
+    margin-bottom: 16px;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .filter {
+    min-height: 44px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: #fff;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease,
+      border-color 0.2s ease;
+  }
+  .filter:hover {
+    border-color: var(--green);
+    color: var(--green);
+  }
+  .filter[aria-pressed='true'] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+  }
+  .all-sub {
+    margin-bottom: 36px;
+    font-size: 16px;
+    color: var(--ink-2);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+    gap: 20px;
+  }
+  .proj {
+    background: #fff;
+    border-radius: 16px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 220px;
+    scroll-margin-top: 24px;
+  }
+  .proj[hidden] {
+    display: none;
+  }
+  .proj-theme {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--green);
+  }
+  .proj-title {
+    font-family: var(--font-body);
+    font-size: 19px;
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+  .proj-line {
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--ink-2);
+    flex-grow: 1;
+  }
+  .proj-meta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+
+  /* Publications */
+  .block {
+    padding-top: 96px;
+  }
+  .pubs-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px 24px;
+    margin-bottom: 32px;
+  }
+  .pubs li {
+    border-top: 1px solid #e2e2de;
+  }
+  .pubs li:last-child {
+    border-bottom: 1px solid #e2e2de;
+  }
+  .pub {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 32px;
+    padding: 22px 0;
+    text-decoration: none;
+  }
+  .pub-when {
+    flex: 0 0 200px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-muted);
+    padding-top: 3px;
+  }
+  .pub-text {
+    flex: 1 1 480px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .pub-title {
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+  .pub-venue {
+    font-size: 15px;
+    color: var(--ink-2);
+  }
+  a.pub:hover .pub-title {
+    color: var(--green);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Roles */
+  .roles-title {
+    margin-bottom: 32px;
+  }
+  .role {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 32px;
+    padding: 22px 0;
+    border-top: 1px solid #e2e2de;
+  }
+  .role-when {
+    flex: 0 0 200px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-muted);
+  }
+  .role-name {
+    flex: 1 1 320px;
+    font-size: 18px;
+    font-weight: 500;
+  }
+  .role-org {
+    flex: 1 1 280px;
+    font-size: 16px;
+    color: var(--ink-2);
+  }
+
+  /* Beyond the lab */
+  .beyond-block {
+    padding-top: 96px;
+    padding-bottom: 120px;
+  }
+  .beyond-sub {
+    margin: 12px 0 32px;
+  }
+  .beyond {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+    gap: 16px;
+  }
+  .beyond-card {
+    border: 1px solid #e2e2de;
+    border-radius: 14px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .beyond-role {
+    font-size: 17px;
+    font-weight: 500;
+  }
+  .beyond-org {
+    font-size: 15px;
+    color: var(--ink-2);
+  }
+  .beyond-when {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+
+  /* Phone (390 px) */
+  @media (max-width: 720px) {
+    .page-head {
+      padding-top: 48px;
+      padding-bottom: 40px;
+    }
+    .page-title {
+      font-size: 42px;
+    }
+    .page-sub {
+      margin-top: 20px;
+      font-size: 17px;
+    }
+    .sub-title {
+      font-size: 34px;
+    }
+    .featured {
+      padding-bottom: 72px;
+    }
+    .featured-grid {
+      gap: 48px;
+    }
+    .feat-photo {
+      height: 280px;
+      border-radius: 16px;
+    }
+    .feat-badges {
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+    }
+    .feat-hook {
+      font-size: 24px;
+    }
+    .band {
+      padding: 72px 0;
+    }
+    .all-head {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .all-sub {
+      margin-bottom: 24px;
+    }
+    .block,
+    .beyond-block {
+      padding-top: 72px;
+    }
+    .beyond-block {
+      padding-bottom: 80px;
+    }
+    .pub-when,
+    .role-when {
+      flex-basis: 100%;
+    }
+    .pub-text,
+    .role-name,
+    .role-org {
+      flex-basis: 100%;
+    }
+    .role {
+      gap: 4px;
+    }
+  }
+</style>
+
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-filter]');
+  const items = document.querySelectorAll<HTMLElement>('.proj[data-theme]');
+  const status = document.querySelector<HTMLElement>('[data-filter-status]');
+
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const theme = btn.dataset.filter;
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      let shown = 0;
+      items.forEach((item) => {
+        const match = theme === 'All' || item.dataset.theme === theme;
+        item.hidden = !match;
+        if (match) shown++;
+      });
+      if (status) {
+        status.textContent = `Showing ${shown} ${shown === 1 ? 'project' : 'projects'}${theme === 'All' ? '' : ` in ${theme}`}.`;
+      }
+    });
+  });
+</script>

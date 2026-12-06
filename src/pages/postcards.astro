@@ -1,0 +1,218 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Postcard, { type BackStyle } from '../components/Postcard.astro';
+import page from '../data/postcards.json';
+import { url } from '../lib/url';
+
+const cards = (await getCollection('postcards')).sort((a, b) => a.data.num.localeCompare(b.data.num));
+
+// Tilts from the approved mockup (-2.5° to 2.4°); repeats if there are more cards.
+const tilts = [-2.5, 1.5, -1, 2, -1.8, 1, -2.2, 2.4, -0.8];
+const times = ['8 AM', '4 PM', '10 AM', '6 PM'];
+// Server default; the script reshuffles the back styles on every page load.
+const styles: BackStyle[] = ['A', 'B', 'C', 'D'];
+---
+
+<Base title="Postcards" description={page.subline}>
+  <Header slot="header" current="postcards" />
+
+  <section class="wrap page-head">
+    <div class="head-text">
+      <p class="mono">{page.label}</p>
+      <h1 class="page-title">{page.title}</h1>
+      <p class="page-sub">{page.subline}</p>
+    </div>
+    <button type="button" class="pill pill--outline-ink flip-all" data-flip-all data-label-flip={page.flipAll} data-label-show={page.showAll}>
+      {page.flipAll}
+    </button>
+  </section>
+
+  <section class="wrap cards-wrap" aria-label="Postcards">
+    <ul class="cards" role="list">
+      {
+        cards.map((c, i) => (
+          <li class="card" id={`postcard-${c.data.num}`}>
+            <Postcard
+              num={c.data.num}
+              place={c.data.place}
+              note={c.data.note}
+              monthYear={c.data.monthYear}
+              photo={c.data.photo}
+              backStyle={styles[i % 4]}
+              ink={i % 4}
+              tilt={tilts[i % tilts.length]}
+              time={times[i % 4]}
+            />
+            <p class="under">
+              <span>
+                {c.data.num} · {c.data.place.toUpperCase()}
+              </span>
+              <a href={url('/gallery#archive')}>{page.galleryLink}</a>
+            </p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <Footer slot="footer" variant="inner" />
+</Base>
+
+<style>
+  ul[role='list'] {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .page-head {
+    padding-top: 96px;
+    padding-bottom: 48px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 32px;
+  }
+
+  .head-text {
+    flex: 999 1 560px;
+    min-width: 0;
+  }
+
+  .head-text .mono {
+    margin-bottom: 20px;
+  }
+
+  .page-title {
+    font-size: clamp(44px, 6vw, 88px);
+    line-height: 1;
+    letter-spacing: -0.035em;
+  }
+
+  .page-sub {
+    margin-top: 28px;
+    font-size: 20px;
+    line-height: 1.5;
+    color: var(--ink-2);
+    max-width: 600px;
+  }
+
+  .flip-all {
+    flex: none;
+  }
+
+  .cards-wrap {
+    padding-top: 32px;
+    padding-bottom: 140px;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+    gap: 72px 48px;
+  }
+
+  .card {
+    scroll-margin-top: 40px;
+  }
+
+  .under {
+    margin: 18px 4px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.03em;
+    color: var(--ink-muted);
+  }
+
+  .under a {
+    color: var(--ink-muted);
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .under a:hover {
+    color: var(--green);
+  }
+
+  /* Gallery stamps link here: outline the card they point to. */
+  .card:target :global(.pc-btn) {
+    outline: 2px solid var(--green);
+    outline-offset: 10px;
+    border-radius: 4px;
+  }
+
+  @media (max-width: 720px) {
+    .page-head {
+      padding-top: 48px;
+      padding-bottom: 32px;
+      gap: 24px;
+    }
+    .page-title {
+      font-size: 42px;
+    }
+    .page-sub {
+      margin-top: 20px;
+      font-size: 17px;
+    }
+    .flip-all {
+      width: 100%;
+    }
+    .cards-wrap {
+      padding-top: 16px;
+      padding-bottom: 96px;
+    }
+    .cards {
+      gap: 56px;
+    }
+  }
+</style>
+
+<script>
+  const inks = ['#8E2F2A', '#2F5A4A', '#2E4A6E', '#6B4A1F'];
+  const cards = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-postcard]'));
+  const flipAll = document.querySelector<HTMLButtonElement>('[data-flip-all]')!;
+
+  // Shuffle the four vintage back styles on each page load.
+  const styles = cards.map((_, i) => i % 4);
+  for (let i = styles.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [styles[i], styles[j]] = [styles[j], styles[i]];
+  }
+  cards.forEach((btn, i) => {
+    const back = btn.querySelector<HTMLElement>('[data-back]');
+    const stamp = btn.querySelector<HTMLElement>('[data-stamp]');
+    if (back) back.dataset.style = 'abcd'[styles[i]];
+    if (stamp) stamp.style.setProperty('--ink', inks[(i + styles[i]) % 4]);
+  });
+
+  const isFlipped = (b: HTMLButtonElement) => b.getAttribute('aria-pressed') === 'true';
+
+  function setFlipped(b: HTMLButtonElement, on: boolean) {
+    b.setAttribute('aria-pressed', String(on));
+    b.setAttribute('aria-label', `${on ? 'Show photo side' : 'Turn over'}: ${b.dataset.place}`);
+    b.querySelector('.pc-inner')?.classList.toggle('is-flipped', on);
+  }
+
+  function syncLabel() {
+    const all = cards.length > 0 && cards.every(isFlipped);
+    flipAll.textContent = all ? flipAll.dataset.labelShow! : flipAll.dataset.labelFlip!;
+  }
+
+  flipAll.addEventListener('click', () => {
+    const turn = !cards.every(isFlipped);
+    cards.forEach((b) => setFlipped(b, turn));
+    syncLabel();
+  });
+
+  // Single cards are flipped by the Postcard component; keep the button label in step.
+  cards.forEach((b) => b.addEventListener('click', () => requestAnimationFrame(syncLabel)));
+</script>

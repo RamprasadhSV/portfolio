@@ -1,0 +1,493 @@
+---
+import '@fontsource/homemade-apple';
+import '@fontsource/pinyon-script';
+import '@fontsource/im-fell-english-sc';
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Icon from '../components/Icon.astro';
+import site from '../data/site.json';
+import contact from '../data/contact.json';
+import publications from '../data/publications.json';
+import { inline } from '../lib/inline';
+import { url } from '../lib/url';
+
+const papers = publications.filter((p) => p.role !== 'POSTER').length;
+const posters = publications.length - papers;
+// Let a long address wrap after the @ instead of mid-word.
+const emailBreakable = inline(site.email).replace('@', '@<wbr>');
+const scholarLine =`${papers} ${papers === 1 ? 'publication' : 'publications'}, ${posters} ${posters === 1 ? 'poster' : 'posters'}`;
+---
+
+<Base title="Contact" description={contact.title}>
+  <Header slot="header" current="contact" />
+
+  <section class="wrap page-head">
+    <p class="mono">{contact.label}</p>
+    <h1 class="page-title">{contact.title}</h1>
+    <p class="page-sub" set:html={inline(contact.subline)} />
+  </section>
+
+  <!-- Large postcard, style A -->
+  <section class="wrap card-wrap" aria-label="Postcard">
+    <div class="postcard">
+      <div class="pc-head" aria-hidden="true">
+        <p class="pc-title">Post Card</p>
+        <p class="pc-sub"><span>CORRESPONDENCE</span><span>ADDRESS ONLY</span></p>
+      </div>
+      <div class="pc-divider" aria-hidden="true"></div>
+
+      <p class="pc-note">
+        {contact.note}
+        <span class="pc-sign">{contact.signature}</span>
+      </p>
+
+      <div class="pc-stamp" aria-hidden="true">
+        <div class="pc-stamp-ink">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#F4ECD8" stroke-width="1.4">
+            <path d="M12 21V11"></path>
+            <path d="M12 11c0-4 3-7 7-7 0 4-3 7-7 7z"></path>
+            <path d="M12 14c0-3-2.5-5-6-5 0 3 2.5 5 6 5z"></path>
+          </svg>
+          <span>POSTE · 5</span>
+        </div>
+      </div>
+
+      <svg class="pc-waves" viewBox="0 0 80 40" fill="none" stroke="rgba(31,26,18,0.6)" stroke-width="1.2" aria-hidden="true">
+        <path d="M0 6c10-5 20 5 30 0s20-5 30 0 15 4 20 0"></path>
+        <path d="M0 16c10-5 20 5 30 0s20-5 30 0 15 4 20 0"></path>
+        <path d="M0 26c10-5 20 5 30 0s20-5 30 0 15 4 20 0"></path>
+        <path d="M0 36c10-5 20 5 30 0s20-5 30 0 15 4 20 0"></path>
+      </svg>
+      <div class="pc-postmark" aria-hidden="true">
+        {contact.postmark.place}
+        <span>{contact.postmark.year}</span>
+        {contact.postmark.country}
+      </div>
+
+      <ul class="pc-addr" role="list">
+        <li>
+          <a href={`mailto:${site.email}`}><Icon name="email" size={18} /><span set:html={emailBreakable} /></a>
+        </li>
+        <li>
+          <a href={site.linkedin} rel="me"><Icon name="linkedin" size={18} />LinkedIn</a>
+        </li>
+        <li>
+          <a href={site.scholar}><Icon name="scholar" size={18} />Google Scholar</a>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Four link cards -->
+  <section class="wrap links-wrap" aria-label="Contact links">
+    <ul class="links" role="list">
+      <li>
+        <a class="link-card" href={`mailto:${site.email}`}>
+          <span class="lc-label">EMAIL</span>
+          <span class="lc-value" set:html={emailBreakable} />
+        </a>
+      </li>
+      <li>
+        <a class="link-card" href={site.linkedin} rel="me">
+          <span class="lc-label">LINKEDIN</span>
+          <span class="lc-value">{site.linkedinLabel}</span>
+        </a>
+      </li>
+      <li>
+        <a class="link-card" href={site.scholar}>
+          <span class="lc-label">GOOGLE SCHOLAR</span>
+          <span class="lc-value">{scholarLine}</span>
+        </a>
+      </li>
+      <li>
+        <a class="link-card dark on-dark" href={url(site.cvPath)} download>
+          <span class="lc-label">CV</span>
+          <span class="lc-value">Download PDF</span>
+        </a>
+      </li>
+    </ul>
+    <p class="languages">Languages: {site.languages}.</p>
+  </section>
+
+  <Footer slot="footer" variant="short" />
+</Base>
+
+<style>
+  ul[role='list'] {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .page-head {
+    padding-top: 96px;
+    padding-bottom: 64px;
+  }
+
+  .page-head .mono {
+    margin-bottom: 20px;
+  }
+
+  .page-title {
+    font-size: clamp(44px, 6vw, 88px);
+    line-height: 1;
+    letter-spacing: -0.035em;
+    max-width: 900px;
+  }
+
+  .page-sub {
+    margin-top: 28px;
+    font-size: 20px;
+    line-height: 1.5;
+    color: var(--ink-2);
+    max-width: 640px;
+  }
+
+  .page-sub :global(strong) {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  /* ---------- Postcard (designed at 920 px wide; scales with its width) ---------- */
+  .card-wrap {
+    padding-bottom: 96px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .postcard {
+    container-type: inline-size;
+    position: relative;
+    width: min(920px, 100%);
+    aspect-ratio: 3 / 2;
+    transform: rotate(-1deg);
+    background:
+      radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, 0) 55%, rgba(120, 80, 30, 0.3) 100%),
+      #ebdab6;
+    box-shadow: 0 24px 60px rgba(40, 30, 10, 0.18);
+    border-radius: 4px;
+    overflow: hidden;
+    color: #1f1a12;
+  }
+
+  .postcard > * {
+    --u: calc(100cqw / 920);
+  }
+
+  .pc-head {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 6%;
+    text-align: center;
+  }
+
+  .pc-title {
+    font-family: 'Pinyon Script', cursive;
+    font-size: calc(var(--u) * 52);
+    line-height: 1;
+    color: #2b2416;
+  }
+
+  .pc-sub {
+    margin-top: calc(var(--u) * 6);
+    display: flex;
+    justify-content: center;
+    gap: calc(var(--u) * 80);
+    font-family: 'IM Fell English SC', serif;
+    font-size: calc(var(--u) * 11);
+    letter-spacing: 0.08em;
+    color: #3a3020;
+  }
+
+  .pc-divider {
+    position: absolute;
+    left: 51%;
+    top: 26%;
+    bottom: 9%;
+    width: 1px;
+    background: rgba(43, 36, 22, 0.55);
+  }
+
+  .pc-note {
+    position: absolute;
+    left: 5%;
+    top: 29%;
+    width: 42%;
+    font-family: 'Homemade Apple', cursive;
+    font-size: calc(var(--u) * 17);
+    line-height: 1.85;
+  }
+
+  .pc-sign {
+    display: block;
+    margin-top: calc(var(--u) * 10);
+  }
+
+  .pc-stamp {
+    position: absolute;
+    top: 7%;
+    right: 4%;
+    width: calc(var(--u) * 78);
+    height: calc(var(--u) * 94);
+    padding: calc(var(--u) * 4);
+    background: #f4ecd8;
+    border: calc(var(--u) * 4) dotted #ebdab6;
+    box-shadow: 0 1px 4px rgba(60, 40, 10, 0.3);
+    transform: rotate(3deg);
+  }
+
+  .pc-stamp-ink {
+    width: 100%;
+    height: 100%;
+    background: #2f5a4a;
+    outline: 1px solid rgba(244, 236, 216, 0.7);
+    outline-offset: -5px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--u) * 4);
+    font-family: 'IM Fell English SC', serif;
+    font-size: calc(var(--u) * 9);
+    letter-spacing: 0.08em;
+    color: #f4ecd8;
+  }
+
+  .pc-stamp-ink svg {
+    width: calc(var(--u) * 30);
+    height: calc(var(--u) * 30);
+  }
+
+  .pc-waves {
+    position: absolute;
+    top: 12%;
+    right: 15%;
+    width: calc(var(--u) * 110);
+    height: calc(var(--u) * 54);
+    opacity: 0.85;
+  }
+
+  .pc-postmark {
+    position: absolute;
+    top: 6%;
+    right: 19%;
+    width: calc(var(--u) * 96);
+    height: calc(var(--u) * 96);
+    border: 1.5px solid rgba(31, 26, 18, 0.65);
+    border-radius: 999px;
+    transform: rotate(-10deg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'IM Fell English SC', serif;
+    font-size: calc(var(--u) * 10);
+    line-height: 1.2;
+    letter-spacing: 0.06em;
+    color: rgba(31, 26, 18, 0.75);
+    text-align: center;
+  }
+
+  .pc-postmark span {
+    display: block;
+    margin: calc(var(--u) * 3) 0;
+    font-size: calc(var(--u) * 13);
+  }
+
+  .pc-addr {
+    position: absolute;
+    left: 55%;
+    right: 5%;
+    top: 46%;
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--u) * 10);
+    font-size: max(13px, calc(var(--u) * 16));
+  }
+
+  .pc-addr a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    color: #1f1a12;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(43, 36, 22, 0.35);
+    overflow-wrap: break-word;
+  }
+
+  .pc-addr a:hover {
+    color: var(--green);
+  }
+
+  .pc-addr :global(svg) {
+    flex: none;
+  }
+
+  /* Small card (phones): note and stamp only; the links are in the cards below. */
+  @container (max-width: 560px) {
+    .postcard > * {
+      --u: calc(100cqw / 350);
+    }
+    .pc-title {
+      font-size: calc(var(--u) * 26);
+    }
+    .pc-sub,
+    .pc-divider,
+    .pc-waves,
+    .pc-addr {
+      display: none;
+    }
+    .pc-note {
+      left: 7%;
+      top: 32%;
+      width: 72%;
+      font-size: calc(var(--u) * 11);
+      line-height: 1.8;
+    }
+    .pc-sign {
+      margin-top: calc(var(--u) * 6);
+    }
+    .pc-stamp {
+      width: calc(var(--u) * 42);
+      height: calc(var(--u) * 50);
+      padding: calc(var(--u) * 2);
+      border-width: calc(var(--u) * 3);
+    }
+    .pc-stamp-ink {
+      font-size: calc(var(--u) * 5);
+      outline-offset: -3px;
+    }
+    .pc-stamp-ink svg {
+      width: calc(var(--u) * 16);
+      height: calc(var(--u) * 16);
+    }
+    .pc-postmark {
+      top: 5%;
+      right: 22%;
+      width: calc(var(--u) * 52);
+      height: calc(var(--u) * 52);
+      font-size: calc(var(--u) * 6);
+    }
+    .pc-postmark span {
+      font-size: calc(var(--u) * 7);
+      margin: 1px 0;
+    }
+  }
+
+  /* ---------- Link cards ---------- */
+  .links-wrap {
+    padding-bottom: 120px;
+  }
+
+  .links {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    gap: 16px;
+  }
+
+  .link-card {
+    height: 100%;
+    border: 1px solid #e2e2de;
+    border-radius: 16px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-decoration: none;
+    transition: border-color 0.2s ease;
+  }
+
+  .link-card:hover {
+    border-color: var(--green);
+  }
+
+  .lc-label {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+  }
+
+  .lc-value {
+    font-size: 17px;
+    font-weight: 500;
+    overflow-wrap: break-word;
+  }
+
+  .link-card.dark {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+  }
+
+  .link-card.dark:hover {
+    background: var(--green);
+    border-color: var(--green);
+    color: #fff;
+  }
+
+  .link-card.dark .lc-label {
+    color: #bdbdb8;
+  }
+
+  .link-card.dark:hover .lc-label {
+    color: #e6efe8;
+  }
+
+  .languages {
+    margin-top: 40px;
+    font-size: 16px;
+    color: var(--ink-2);
+  }
+
+  @media (max-width: 720px) {
+    .page-head {
+      padding-top: 32px;
+      padding-bottom: 24px;
+    }
+    .page-head .mono {
+      font-size: 11px;
+      margin-bottom: 12px;
+    }
+    .page-title {
+      font-size: 36px;
+      line-height: 1.02;
+    }
+    .page-sub {
+      margin-top: 14px;
+      font-size: 15px;
+    }
+    .card-wrap {
+      padding-bottom: 28px;
+    }
+    .postcard {
+      transform: rotate(-1.5deg);
+      box-shadow: 0 14px 32px rgba(40, 30, 10, 0.18);
+      border-radius: 3px;
+    }
+    .links {
+      gap: 10px;
+    }
+    .link-card {
+      padding: 14px 16px;
+      gap: 4px;
+      border-radius: 14px;
+    }
+    .lc-label {
+      font-size: 10px;
+    }
+    .lc-value {
+      font-size: 15px;
+    }
+    .languages {
+      margin-top: 28px;
+      font-size: 15px;
+    }
+    .links-wrap {
+      padding-bottom: 72px;
+    }
+  }
+</style>

@@ -1,0 +1,162 @@
+---
+import site from '../data/site.json';
+import Icon from './Icon.astro';
+import { url } from '../lib/url';
+
+interface Props {
+  // full: Home (heading + contact links); inner: other pages; short: Contact
+  variant?: 'full' | 'inner' | 'short';
+}
+
+const { variant = 'inner' } = Astro.props;
+---
+
+<footer class:list={['site-footer', 'on-dark', variant]}>
+  {
+    variant === 'full' && (
+      <div class="wrap full-inner">
+        <h2 class="big">{site.footerLine}</h2>
+        <ul class="contact" role="list">
+          <li>
+            <a href={`mailto:${site.email}`}>
+              <Icon name="email" />
+              {site.email}
+            </a>
+          </li>
+          <li>
+            <a href={site.linkedin} rel="me">
+              <Icon name="linkedin" />
+              {site.linkedinLabel}
+            </a>
+          </li>
+          <li>
+            <a href={site.scholar}>
+              <Icon name="scholar" />
+              Google Scholar
+            </a>
+          </li>
+        </ul>
+        <p class="copy">{site.copyright}</p>
+      </div>
+    )
+  }
+  {
+    variant === 'inner' && (
+      <div class="wrap row">
+        <p class="mid">{site.footerLine}</p>
+        <p class="copy">{site.copyright}</p>
+      </div>
+    )
+  }
+  {
+    variant === 'short' && (
+      <div class="wrap row short-row">
+        <a class="name" href={url('/')}>{site.name}</a>
+        <p class="copy">{site.copyright}</p>
+      </div>
+    )
+  }
+</footer>
+
+<style>
+  .site-footer {
+    background: var(--ink);
+    color: #fff;
+  }
+
+  .site-footer a {
+    color: #fff;
+  }
+
+  .site-footer a:hover {
+    color: #cfe3d4;
+  }
+
+  .full-inner {
+    padding-top: 120px;
+    padding-bottom: 48px;
+  }
+
+  .big {
+    font-size: clamp(40px, 5vw, 72px);
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+
+  .contact {
+    list-style: none;
+    margin: 48px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 32px;
+    font-size: 17px;
+  }
+
+  .contact a {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+  }
+
+  .copy {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.03em;
+    color: var(--ink-on-dark-muted);
+  }
+
+  .full-inner .copy {
+    margin-top: 96px;
+  }
+
+  .row {
+    padding-top: 72px;
+    padding-bottom: 40px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 24px;
+  }
+
+  .mid {
+    font-family: var(--font-head);
+    font-weight: 600;
+    font-size: 36px;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+
+  .short-row {
+    padding-top: 40px;
+    align-items: center;
+  }
+
+  .name {
+    font-family: var(--font-head);
+    font-weight: 600;
+    font-size: 17px;
+    text-decoration: none;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  @media (max-width: 720px) {
+    .full-inner {
+      padding-top: 80px;
+    }
+    .contact {
+      flex-direction: column;
+      font-size: 16px;
+    }
+    .full-inner .copy {
+      margin-top: 56px;
+    }
+    .mid {
+      font-size: 28px;
+    }
+  }
+</style>

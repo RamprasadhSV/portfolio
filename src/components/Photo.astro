@@ -1,0 +1,99 @@
+---
+// One photo from src/data/photos.json, by id.
+// While the log entry has no file (or is not cleared), shows a visible placeholder block.
+import { Image } from 'astro:assets';
+import { getPhoto, loadImage, altText } from '../lib/photos';
+
+interface Props {
+  id?: string;
+  /** fill: cover the parent box (tiles). natural: keep the photo's own shape (masonry, uncropped). */
+  mode?: 'fill' | 'natural';
+  /** Label for a placeholder when the id is not in the log yet. */
+  placeholder?: string;
+  sizes?: string;
+  widths?: number[];
+  eager?: boolean;
+  class?: string;
+  /** Hide the placeholder label (e.g. on small tiles). */
+  quiet?: boolean;
+  /** Placeholder colour when the id is not in the log (e.g. dark chapter). */
+  tint?: string;
+  /** Placeholder label colour on dark tints. */
+  dark?: boolean;
+}
+
+const {
+  id,
+  mode = 'fill',
+  placeholder,
+  sizes = '(max-width: 720px) 100vw, 33vw',
+  widths = [400, 800, 1200],
+  eager = false,
+  class: className,
+  quiet = false,
+  tint,
+  dark = false,
+} = Astro.props;
+
+const entry = getPhoto(id);
+const img = await loadImage(entry);
+const alt = altText(entry, placeholder ?? 'Photo');
+const label = entry?.label ?? placeholder ?? id ?? 'Photo';
+const needsClearance = entry && entry.file && !entry.cleared;
+const ratio = entry?.ratio ?? 1.5;
+---
+
+{
+  img ? (
+    <Image
+      src={img}
+      alt={alt}
+      widths={widths}
+      sizes={sizes}
+      loading={eager ? 'eager' : 'lazy'}
+      fetchpriority={eager ? 'high' : undefined}
+      decoding="async"
+      class:list={['photo', `photo--${mode}`, className]}
+    />
+  ) : (
+    <span
+      class:list={['photo', 'ph', `photo--${mode}`, { 'ph--dark': dark }, className]}
+      style={`--tint:${entry?.tint ?? tint ?? '#E4E2DA'};${mode === 'natural' ? `aspect-ratio:${ratio};` : ''}`}
+      role="img"
+      aria-label={`Photo placeholder: ${label}`}
+    >
+      {!quiet && <span class="ph-label">[Photo: {label}{needsClearance ? ', awaiting clearance' : ''}]</span>}
+    </span>
+  )
+}
+
+<style>
+  .photo--fill {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .photo--natural {
+    width: 100%;
+    height: auto;
+  }
+
+  .ph {
+    background: var(--tint);
+    display: flex;
+    align-items: flex-end;
+    padding: 18px 20px;
+  }
+
+  .ph-label {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.03em;
+    color: rgba(17, 17, 17, 0.72);
+  }
+
+  .ph--dark .ph-label {
+    color: #bdbdb8;
+  }
+</style>

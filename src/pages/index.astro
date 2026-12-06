@@ -1,0 +1,526 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Photo from '../components/Photo.astro';
+import Postcard from '../components/Postcard.astro';
+import site from '../data/site.json';
+import { photos, captionText } from '../lib/photos';
+import { inline } from '../lib/inline';
+import { url } from '../lib/url';
+
+const homeProjects = (await getCollection('projects'))
+  .filter((p) => p.data.home)
+  .sort((a, b) => a.data.home!.order - b.data.home!.order);
+
+const homeChapters = (await getCollection('chapters'))
+  .filter((c) => c.data.onHome)
+  .sort((a, b) => a.data.num.localeCompare(b.data.num));
+
+const rollPhotos = photos.filter((p) => p.onHome).slice(0, 6);
+
+const homeCards = (await getCollection('postcards'))
+  .filter((c) => c.data.onHome)
+  .sort((a, b) => a.data.num.localeCompare(b.data.num));
+---
+
+<Base>
+  <Header slot="header" current="home" sticky />
+
+  <!-- 1–4: intro -->
+  <section class="wrap intro">
+    <p class="mono places">
+      {
+        site.places.map((place, i) => (
+          <>
+            {i > 0 && ' · '}
+            {place === site.baseCity ? <strong>{place.toUpperCase()}</strong> : place.toUpperCase()}
+          </>
+        ))
+      }
+    </p>
+    <h1 class="headline">{site.headline}</h1>
+    <div class="intro-row">
+      <p class="subline">{site.subline}</p>
+      <div class="buttons">
+        <a class="pill pill--dark" href="#bench-to-field">See my work</a>
+        <a class="pill" href="#long-way">Read the story</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5: hero photo -->
+  <section class="hero" aria-label="Hero photo">
+    <div class="hero-frame">
+      <Photo id={site.heroPhoto} eager sizes="(max-width: 1440px) 100vw, 1400px" widths={[640, 1024, 1400, 2000, 2800]} />
+    </div>
+  </section>
+
+  <!-- 6: now line -->
+  <section class="wrap now" aria-label="Now">
+    <p class="mono">Now</p>
+    <p class="now-text" set:html={inline(site.now)} />
+  </section>
+
+  <!-- 7: from bench to field -->
+  <section id="bench-to-field" class="wrap block" aria-labelledby="bench-title">
+    <div class="section-head head-gap">
+      <h2 id="bench-title" class="section-title">From bench to field</h2>
+      <a href={url('/work')}>All projects</a>
+    </div>
+    <ul class="cards" role="list">
+      {
+        homeProjects.map((p) => (
+          <li>
+            <a class="card" href={url(`/work#${p.id}`)}>
+              <span class="card-photo">
+                <Photo id={p.data.home!.photo ?? p.data.photo} sizes="(max-width: 720px) 100vw, 400px" widths={[400, 800, 1200]} />
+              </span>
+              <span class="mono-sm">{p.data.home!.label}</span>
+              <span class="card-title" set:html={inline(p.data.home!.title)} />
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <!-- 8: the long way here -->
+  <section id="long-way" class="wrap block" aria-labelledby="story-title">
+    <div class="section-head">
+      <h2 id="story-title" class="section-title">The long way here</h2>
+      <a href={url('/story')}>Read the full story</a>
+    </div>
+    <p class="section-sub sub-gap">From sport to science, still training for both.</p>
+    <ul class="tiles" role="list">
+      {
+        homeChapters.map((c) => (
+          <li>
+            <a class:list={['tile', { dark: c.data.dark }]} href={url(`/story#chapter-${c.data.num}`)}>
+              <span class="tile-num">{c.data.num}</span>
+              <span class="tile-bottom">
+                <span class="tile-title">{c.data.title}</span>
+                <span class="tile-read">Read</span>
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <!-- 9: camera roll -->
+  <section class="band" aria-labelledby="roll-title">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="roll-title" class="section-title">Camera roll</h2>
+        <a href={url('/gallery')}>Open the full gallery</a>
+      </div>
+      <p class="section-sub sub-gap">The camera roll. Hundreds of photos from trips, fields and labs, no words needed.</p>
+      <ul class="masonry" role="list">
+        {
+          rollPhotos.map((ph) => (
+            <li>
+              <a class="roll-item" href={url('/gallery')}>
+                <Photo id={ph.id} mode="natural" quiet sizes="(max-width: 720px) 50vw, 300px" widths={[300, 600, 900]} />
+                <span class="chip">{captionText(ph)}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <!-- 10: wish you were here -->
+  <section class="wrap block" aria-labelledby="postcards-title">
+    <h2 id="postcards-title" class="section-title">Wish you were here</h2>
+    <p class="section-sub sub-gap">
+      A handful of places that changed something, each with a note on the back. Tap a card to turn it over.
+    </p>
+    <div class="postcards">
+      {
+        homeCards.map((c, i) => (
+          <div class="postcard-slot">
+            <Postcard
+              num={c.data.num}
+              place={c.data.place}
+              note={c.data.note}
+              monthYear={c.data.monthYear}
+              photo={c.data.photo}
+              backStyle={i === 0 ? 'B' : 'A'}
+              ink={i === 0 ? 2 : 0}
+              tilt={i === 0 ? -3 : 1.5}
+              time={i === 0 ? '8 AM' : '4 PM'}
+              flipped={c.data.onHome === 'back'}
+            />
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <Footer slot="footer" variant="full" />
+</Base>
+
+<style>
+  /* 1–4 intro */
+  .intro {
+    padding-top: 120px;
+    padding-bottom: 64px;
+  }
+
+  .places {
+    margin-bottom: 24px;
+  }
+
+  .places strong {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .headline {
+    font-size: clamp(48px, 7vw, 104px);
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+    max-width: 1000px;
+  }
+
+  .intro-row {
+    margin-top: 40px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 32px;
+  }
+
+  .subline {
+    font-size: 20px;
+    line-height: 1.5;
+    color: var(--ink-2);
+    max-width: 560px;
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  /* 5 hero */
+  .hero {
+    max-width: var(--max-hero);
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+
+  .hero-frame {
+    height: 640px;
+    border-radius: 28px;
+    overflow: hidden;
+    background: var(--tile);
+  }
+
+  /* 6 now */
+  .now {
+    padding-top: 72px;
+    padding-bottom: 72px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .now-text {
+    font-size: 24px;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+    max-width: 820px;
+    flex: 1 1 420px;
+  }
+
+  .now-text :global(strong) {
+    font-weight: 600;
+  }
+
+  /* shared block spacing */
+  .block {
+    padding-top: 120px;
+    padding-bottom: 40px;
+  }
+
+  #long-way {
+    padding-bottom: 120px;
+  }
+
+  .head-gap {
+    margin-bottom: 48px;
+  }
+
+  .sub-gap {
+    margin: 16px 0 48px;
+  }
+
+  ul[role='list'] {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* 7 cards */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 28px;
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    text-decoration: none;
+  }
+
+  .card-photo {
+    display: block;
+    height: 420px;
+    border-radius: 20px;
+    overflow: hidden;
+    background: var(--tile);
+  }
+
+  .card-photo :global(.photo) {
+    transition: transform var(--glide) var(--ease);
+  }
+
+  .card:hover .card-photo :global(.photo) {
+    transform: scale(1.02);
+  }
+
+  .card-title {
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+  }
+
+  /* 8 tiles */
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+  }
+
+  .tile {
+    height: 280px;
+    border-radius: 16px;
+    background: var(--tile-soft);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-decoration: none;
+    transition: background-color 0.25s ease;
+  }
+
+  .tile:hover {
+    background: #e9e9e4;
+    color: var(--ink);
+  }
+
+  .tile.dark {
+    background: var(--ink);
+    color: #fff;
+  }
+
+  .tile.dark:hover {
+    background: #262624;
+  }
+
+  .tile-num {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  .tile.dark .tile-num {
+    color: #bdbdb8;
+  }
+
+  .tile-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .tile-title {
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1.25;
+  }
+
+  .tile-read {
+    font-size: 14px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .tile:hover .tile-read {
+    color: var(--green);
+  }
+
+  .tile.dark:hover .tile-read {
+    color: #cfe3d4;
+  }
+
+  /* 9 camera roll */
+  .band {
+    background: var(--band);
+    padding: 120px 0;
+  }
+
+  .masonry {
+    columns: 4 220px;
+    column-gap: 16px;
+  }
+
+  .masonry li {
+    break-inside: avoid;
+    margin-bottom: 16px;
+  }
+
+  .roll-item {
+    position: relative;
+    display: block;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .chip {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.03em;
+    opacity: 0;
+    transform: translateY(4px);
+    transition:
+      opacity 0.25s ease,
+      transform 0.25s ease;
+    pointer-events: none;
+  }
+
+  .roll-item:hover .chip,
+  .roll-item:focus-visible .chip {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* 10 postcards */
+  .postcards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 48px 56px;
+    justify-content: center;
+    align-items: center;
+    padding: 8px 0 80px;
+  }
+
+  .postcard-slot {
+    width: min(360px, 100%);
+  }
+
+  /* Phone (390 px) */
+  @media (max-width: 720px) {
+    .intro {
+      padding-top: 40px;
+      padding-bottom: 28px;
+    }
+    .places {
+      font-size: 11px;
+      margin-bottom: 16px;
+    }
+    .headline {
+      font-size: 42px;
+      line-height: 1.02;
+      letter-spacing: -0.03em;
+    }
+    .intro-row {
+      margin-top: 20px;
+      gap: 24px;
+    }
+    .subline {
+      font-size: 16px;
+    }
+    .buttons {
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+    .buttons .pill {
+      width: 100%;
+    }
+    .hero {
+      padding: 0 12px;
+    }
+    .hero-frame {
+      height: 260px;
+      border-radius: 20px;
+    }
+    .now {
+      padding-top: 48px;
+      padding-bottom: 48px;
+      gap: 12px;
+    }
+    .now-text {
+      font-size: 20px;
+      flex-basis: 100%;
+    }
+    .block {
+      padding-top: 80px;
+    }
+    #long-way {
+      padding-bottom: 80px;
+    }
+    .head-gap {
+      margin-bottom: 28px;
+    }
+    .sub-gap {
+      margin: 8px 0 28px;
+    }
+    .cards {
+      grid-template-columns: 1fr;
+    }
+    .card-photo {
+      height: 320px;
+    }
+    .tiles {
+      grid-template-columns: 1fr;
+    }
+    .tile {
+      height: 180px;
+    }
+    .band {
+      padding: 80px 0;
+    }
+    .masonry {
+      columns: 2;
+      column-gap: 10px;
+    }
+    .masonry li {
+      margin-bottom: 10px;
+    }
+    .postcards {
+      gap: 40px;
+      padding-bottom: 56px;
+    }
+  }
+</style>

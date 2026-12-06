@@ -1,0 +1,20 @@
+{
+  "name": "Ramprasadh Swaminathan",
+  "description": "Biotechnologist, working where the lab meets the field. MSc Industrial and Environmental Biotechnology, KTH.",
+  "email": "ramprasadh0601@gmail.com",
+  "linkedin": "https://www.linkedin.com/in/ramprasadh-swaminathan/",
+  "linkedinLabel": "Ramprasadh Swaminathan",
+  "scholar": "https://scholar.google.com/citations?hl=en&user=JrbkfQYAAAAJ",
+  "baseCity": "Stockholm",
+  "baseCityConfirmed": false,
+  "places": ["Stockholm", "Marrakech", "Chennai"],
+  "headline": "Biotechnologist, working where the lab meets the field.",
+  "subline": "MSc Industrial and Environmental Biotechnology, KTH. Lab and field work across India, Sweden and Morocco, from algae and enzymes to plants and soil.",
+  "now": "Open to R&D, research engineer and PhD roles in environmental, agricultural and industrial biotechnology. Based in **Stockholm**.",
+  "heroPhoto": "home-hero",
+  "cvPath": "/cv/[cv-file].pdf",
+  "cvAvailable": false,
+  "footerLine": "Let's build something that grows.",
+  "copyright": "© 2026 RAMPRASADH SWAMINATHAN · ALL PHOTOS MY OWN",
+  "languages": "English, Tamil, Swedish (learning)"
+}

@@ -1,0 +1,17 @@
+{
+  "roles": [
+    { "when": "SEP 2026 – PRESENT", "role": "Formulation Scientist Intern", "org": "MolecularWorks AB, Uppsala" },
+    { "when": "MAR – DEC 2025", "role": "Master Thesis Researcher", "org": "UM6P, Marrakech · KTH, Stockholm" },
+    { "when": "APR 2021 – MAY 2022", "role": "R&D Research Assistant", "org": "SRM Institute of Science and Technology, Chennai" },
+    { "when": "DEC 2021", "role": "Research intern", "org": "MDRF" },
+    { "when": "[DATES]", "role": "Bioinformatics intern", "org": "BioNome" }
+  ],
+  "beyondSubline": "Jobs and volunteering that paid the rent and taught the rest.",
+  "beyond": [
+    { "role": "Assistant Restaurant Manager", "org": "Taste of Sri Lanka Restaurang", "when": "OCT 2024 – JUL 2026" },
+    { "role": "Cargo bike delivery rider", "org": "Velove", "when": "OCT 2023 – FEB 2024" },
+    { "role": "AR Caller", "org": "Guidehouse", "when": "NOV 2022 – MAR 2023" },
+    { "role": "Private tutor, biology and maths", "org": "Online", "when": "2021 – 2025" },
+    { "role": "Volunteer, wildlife and vegetation surveys", "org": "Sathyamangalam Tiger Reserve", "when": "NOV 2022 – MAR 2023" }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "stage": {
+    "eyebrow": "TRIPS · FIELDS · LABS",
+    "title": "Camera roll",
+    "subline": "Photographs from the places the work took me.",
+    "button": "View all photos",
+    "countLabel": "Selected photos",
+    "countSub": "Trips, fields and labs",
+    "pick": "PICK A LAYOUT",
+    "lineWord": "camera roll"
+  },
+  "archive": {
+    "title": "The whole roll",
+    "titleConfirmed": false,
+    "subline": "Every photo, uncropped and newest first. Tap one to open it full screen.",
+    "groupOrder": ["Morocco · 2025", "Stockholm and Uppsala", "Chennai"],
+    "batchSize": 16
+  }
+}

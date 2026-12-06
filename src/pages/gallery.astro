@@ -1,0 +1,1210 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Photo from '../components/Photo.astro';
+import gallery from '../data/gallery.json';
+import { url } from '../lib/url';
+import { photos, captionText, viewerItem, type PhotoEntry } from '../lib/photos';
+
+const { stage, archive } = gallery;
+
+// Archive: every logged photo with a group, cleared, grouped by place in the set order.
+const archivePhotos = photos.filter((p) => p.group && p.cleared);
+const groupNames = [
+  ...archive.groupOrder.filter((g) => archivePhotos.some((p) => p.group === g)),
+  ...[...new Set(archivePhotos.map((p) => p.group!))].filter((g) => !archive.groupOrder.includes(g)),
+];
+const groups = groupNames.map((name) => ({ name, items: archivePhotos.filter((p) => p.group === name) }));
+const archiveOrdered = groups.flatMap((g) => g.items);
+
+// Stage: the 16 featured photos.
+const featured = photos.filter((p) => p.featured).slice(0, 16);
+
+// One list for the viewer: the archive, then any featured photo that is not in it.
+const viewerEntries: PhotoEntry[] = [...archiveOrdered, ...featured.filter((p) => !archiveOrdered.includes(p))];
+const viewerData = await Promise.all(viewerEntries.map(viewerItem));
+const viewerIndex = (p: PhotoEntry) => viewerEntries.indexOf(p);
+
+// Initial (no-JS) grid positions on the 1360 × 820 stage; the script reshuffles on load.
+const cellPos = (c: number) => {
+  const w = 10.4;
+  return { x: (c % 6) * (100 / 6) + (100 / 6 - w) / 2, y: Math.floor(c / 6) * 25 + 1, w, h: 23 };
+};
+const pos = (p: { x: number; y: number; w: number; h: number }) =>
+  `left:${p.x}%;top:${p.y}%;width:${p.w}%;height:${p.h}%`;
+
+let running = 0;
+---
+
+<Base title="Gallery" description={stage.subline}>
+  <Header slot="header" current="gallery" />
+
+  <section class="stage-wrap" aria-labelledby="gallery-title">
+    <div class="stage no-anim" data-stage data-view="grid">
+      <div class="empty-layer" data-fade="grid" aria-hidden="true">
+        {Array.from({ length: 24 }, (_, c) => <span class="empty" data-empty style={pos(cellPos(c))} />)}
+      </div>
+
+      <div class="scatter-title" data-fade="scatter" inert>
+        <p class="st-eyebrow">{stage.eyebrow}</p>
+        <h1 id="gallery-title" class="st-title">{stage.title}</h1>
+        <p class="st-sub">{stage.subline}</p>
+        <a class="pill pill--dark st-btn" href="#archive">{stage.button}</a>
+      </div>
+
+      <div class="line-word" data-fade="line" aria-hidden="true">{stage.lineWord}</div>
+
+      {
+        featured.map((p, i) => (
+          <button
+            type="button"
+            class="sp"
+            data-slot={i}
+            data-open={viewerIndex(p)}
+            aria-label={`Open photo: ${captionText(p)}`}
+            style={pos(cellPos(i))}
+          >
+            <Photo id={p.id} quiet sizes="(max-width: 720px) 75vw, 25vw" widths={[300, 600, 1000]} />
+            <span class="chip">{captionText(p)}</span>
+          </button>
+        ))
+      }
+
+      <button type="button" class="line-nav prev" data-line-prev aria-label="Previous photos" hidden>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+      </button>
+      <button type="button" class="line-nav next" data-line-next aria-label="Next photos" hidden>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+      </button>
+    </div>
+
+    <div class="stage-bar">
+      <p class="bar-count">
+        <span class="bar-num">{featured.length}</span>
+        <span class="bar-label">{stage.countLabel}</span>
+        <span class="bar-sub">{stage.countSub}</span>
+      </p>
+      <div class="switch" role="group" aria-label="Gallery layout">
+        <button type="button" data-view-btn="grid" aria-pressed="true">Grid</button>
+        <button type="button" data-view-btn="scatter" aria-pressed="false">Scatter</button>
+        <button type="button" data-view-btn="line" aria-pressed="false">Line</button>
+      </div>
+      <p class="bar-pick">{stage.pick}</p>
+      <p class="bar-phone">{featured.length} SELECTED PHOTOS</p>
+    </div>
+  </section>
+
+  <section id="archive" class="archive" aria-labelledby="archive-title">
+    <div class="wrap">
+      <div class="arch-head">
+        <h2 id="archive-title" class="arch-title">{archive.title}</h2>
+        <p class="mono-sm" aria-live="polite">
+          SHOWING <span data-shown>{Math.min(archive.batchSize, archiveOrdered.length)}</span> OF {archiveOrdered.length}
+        </p>
+      </div>
+      <p class="arch-sub">{archive.subline}</p>
+
+      {
+        groups.map((g) => (
+          <div class="group" data-group>
+            <div class="group-head">
+              <h3 class="group-name">{g.name}</h3>
+              <span class="mono-sm">
+                {g.items.length} {g.items.length === 1 ? 'PHOTO' : 'PHOTOS'}
+              </span>
+            </div>
+            <ul class="masonry" role="list">
+              {g.items.map((p) => {
+                const n = running++;
+                return (
+                  <li class="arch-item" data-batch-item hidden={n >= archive.batchSize}>
+                    <button type="button" class="arch-btn" data-open={viewerIndex(p)} aria-label={`Open photo: ${captionText(p)}`}>
+                      <Photo id={p.id} mode="natural" quiet sizes="(max-width: 720px) 50vw, 300px" widths={[300, 600]} />
+                      <span class="chip">{captionText(p)}</span>
+                    </button>
+                    {p.postcard && (
+                      <a class="stamp" href={url(`/postcards#postcard-${p.postcard}`)} aria-label={`See the postcard for this photo: ${p.place}`}>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2B2416" stroke-width="1.6" aria-hidden="true">
+                          <rect x="3" y="5" width="18" height="14" rx="1" />
+                          <path d="M3 7l9 6 9-6" />
+                        </svg>
+                        <span>POST</span>
+                      </a>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))
+      }
+
+      <div class="load-more-row">
+        <button type="button" class="pill pill--outline-ink" data-load-more hidden={archiveOrdered.length <= archive.batchSize}>Load more</button>
+        <span class="sentinel" data-sentinel aria-hidden="true"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Viewer -->
+  <div class="viewer" data-viewer role="dialog" aria-modal="true" aria-label="Photo viewer" hidden>
+    <button type="button" class="viewer-backdrop" data-viewer-close aria-label="Close viewer" tabindex="-1"></button>
+    <div class="viewer-frame">
+      <div class="viewer-media" data-viewer-media>
+        <img class="viewer-img" data-viewer-img alt="" hidden />
+        <span class="viewer-ph" data-viewer-ph role="img" aria-label="Photo placeholder"></span>
+        <button type="button" class="zone zone-prev" data-viewer-prev aria-label="Previous photo">
+          <span class="arr">
+            <svg width="18" height="34" viewBox="0 0 16 32" fill="none" stroke="#fff" stroke-width="1.8" aria-hidden="true"><path d="M12 2L4 16l8 14"></path></svg>
+          </span>
+        </button>
+        <button type="button" class="zone zone-next" data-viewer-next aria-label="Next photo">
+          <span class="arr">
+            <svg width="18" height="34" viewBox="0 0 16 32" fill="none" stroke="#fff" stroke-width="1.8" aria-hidden="true"><path d="M4 2l8 14-8 14"></path></svg>
+          </span>
+        </button>
+        <button type="button" class="viewer-close" data-viewer-close aria-label="Close viewer">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"></path></svg>
+        </button>
+      </div>
+      <p class="viewer-meta">
+        <span data-viewer-caption></span>
+        <span class="viewer-count" data-viewer-count></span>
+      </p>
+    </div>
+    <div class="viewer-thumbs" data-viewer-thumbs></div>
+  </div>
+
+  <script type="application/json" id="viewer-data" set:html={JSON.stringify(viewerData)} />
+
+  <Footer slot="footer" variant="inner" />
+</Base>
+
+<style>
+  ul[role='list'] {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* ---------- Stage ---------- */
+  .stage-wrap {
+    max-width: var(--max-hero);
+    margin: 0 auto;
+    padding: 24px 20px 0;
+  }
+
+  .stage {
+    position: relative;
+    aspect-ratio: 1360 / 820;
+    overflow: hidden;
+    --fade: min(0.6s, var(--glide));
+  }
+
+  .empty-layer,
+  .scatter-title,
+  .line-word {
+    transition: opacity var(--fade) ease;
+  }
+
+  [data-fade] {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .stage[data-view='grid'] [data-fade='grid'],
+  .stage[data-view='scatter'] [data-fade='scatter'],
+  .stage[data-view='line'] [data-fade='line'] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .stage[data-view='line'] .line-word {
+    pointer-events: none;
+  }
+
+  .empty-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .empty {
+    position: absolute;
+    border-radius: 12px;
+    background: var(--tile);
+    transition: opacity var(--fade) ease;
+  }
+
+  .empty[hidden] {
+    display: none;
+  }
+
+  .scatter-title {
+    position: absolute;
+    left: 30%;
+    right: 30%;
+    top: 18%;
+    bottom: 24%;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    text-align: center;
+  }
+
+  .st-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: var(--ink-muted);
+  }
+
+  .st-title {
+    font-size: clamp(56px, 8vw, 112px);
+    letter-spacing: -0.045em;
+    line-height: 0.95;
+  }
+
+  .st-sub {
+    font-size: 19px;
+    line-height: 1.5;
+    color: var(--ink-2);
+    max-width: 440px;
+  }
+
+  .st-btn {
+    margin-top: 8px;
+  }
+
+  .line-word {
+    position: absolute;
+    right: 1%;
+    bottom: 2%;
+    z-index: 3;
+    font-family: var(--font-head);
+    font-weight: 600;
+    font-size: clamp(40px, 10vw, 150px);
+    letter-spacing: -0.05em;
+    line-height: 0.9;
+  }
+
+  .sp {
+    position: absolute;
+    z-index: 2;
+    padding: 0;
+    border: none;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--tile);
+    cursor: zoom-in;
+    transition:
+      left var(--glide) var(--ease),
+      top var(--glide) var(--ease),
+      width var(--glide) var(--ease),
+      height var(--glide) var(--ease),
+      opacity var(--fade) ease;
+  }
+
+  .sp:hover {
+    filter: brightness(1.03);
+  }
+
+  .sp.is-off {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .no-anim .sp,
+  .no-anim .empty-layer,
+  .no-anim .scatter-title,
+  .no-anim .line-word {
+    transition: none !important;
+  }
+
+  .chip {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    max-width: calc(100% - 20px);
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.3;
+    text-align: left;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    pointer-events: none;
+  }
+
+  .sp:hover .chip,
+  .sp:focus-visible .chip,
+  .arch-btn:hover .chip,
+  .arch-btn:focus-visible .chip {
+    opacity: 1;
+  }
+
+  .line-nav {
+    position: absolute;
+    top: 32%;
+    z-index: 4;
+    width: 52px;
+    height: 52px;
+    border-radius: 999px;
+    border: none;
+    background: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transform: translateY(-50%);
+    opacity: 0.7;
+    transition: opacity 0.2s ease;
+  }
+
+  .line-nav:hover,
+  .line-nav:focus-visible {
+    opacity: 1;
+  }
+
+  .line-nav:disabled {
+    opacity: 0.25;
+    cursor: default;
+  }
+
+  .line-nav[hidden] {
+    display: none;
+  }
+
+  .line-nav.prev {
+    left: 1.5%;
+  }
+
+  .line-nav.next {
+    right: 1.5%;
+  }
+
+  /* Bottom bar */
+  .stage-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 4px 32px;
+    border-top: 1px solid var(--line);
+  }
+
+  .bar-count {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    flex: 1 1 260px;
+  }
+
+  .bar-num {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  .bar-label {
+    font-size: 16px;
+    font-weight: 500;
+  }
+
+  .bar-sub {
+    font-size: 14px;
+    color: var(--ink-muted);
+  }
+
+  .switch {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid #dcdcd7;
+    border-radius: 999px;
+  }
+
+  .switch button {
+    min-height: 44px;
+    padding: 8px 22px;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: var(--ink-2);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease;
+  }
+
+  .switch button:hover {
+    color: var(--green);
+  }
+
+  .switch button[aria-pressed='true'] {
+    background: var(--ink);
+    color: #fff;
+  }
+
+  .bar-pick {
+    flex: 1 1 260px;
+    text-align: right;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: var(--ink-muted);
+  }
+
+  .bar-phone {
+    display: none;
+  }
+
+  /* ---------- Archive ---------- */
+  .archive {
+    background: var(--band);
+  }
+
+  .archive > .wrap {
+    padding-top: 96px;
+    padding-bottom: 120px;
+  }
+
+  .arch-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 12px;
+  }
+
+  .arch-title {
+    font-size: 48px;
+    letter-spacing: -0.03em;
+  }
+
+  .arch-sub {
+    margin-bottom: 40px;
+    font-size: 17px;
+    line-height: 1.5;
+    color: var(--ink-2);
+    max-width: 560px;
+  }
+
+  .group[hidden] {
+    display: none;
+  }
+
+  .group-head {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin: 8px 0 20px;
+    padding-top: 20px;
+    border-top: 1px solid #dcdcd7;
+  }
+
+  .group-name {
+    font-size: 22px;
+    letter-spacing: -0.01em;
+  }
+
+  .masonry {
+    columns: 4 220px;
+    column-gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .arch-item {
+    position: relative;
+    break-inside: avoid;
+    margin-bottom: 16px;
+  }
+
+  .arch-item[hidden] {
+    display: none;
+  }
+
+  .arch-btn {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: none;
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--tile);
+    cursor: zoom-in;
+  }
+
+  .stamp {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 44px;
+    height: 52px;
+    background: #efe2c0;
+    border: 3px dotted #fff;
+    outline: 1px solid #d8c79a;
+    box-shadow: 0 2px 6px rgba(60, 40, 10, 0.25);
+    transform: rotate(4deg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    text-decoration: none;
+    font-family: var(--font-mono);
+    font-size: 8px;
+    letter-spacing: 0.06em;
+    color: #2b2416;
+    transition: transform 0.2s ease;
+  }
+
+  .stamp:hover {
+    transform: rotate(0deg) scale(1.06);
+    color: #2b2416;
+  }
+
+  .load-more-row {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 40px;
+  }
+
+  .load-more-row [hidden] {
+    display: none;
+  }
+
+  .sentinel {
+    display: block;
+    height: 1px;
+    width: 100%;
+  }
+
+  /* ---------- Viewer ---------- */
+  .viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    background: rgba(255, 255, 255, 0.88);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 24px;
+  }
+
+  .viewer[hidden] {
+    display: none;
+  }
+
+  .viewer-backdrop {
+    position: absolute;
+    inset: 0;
+    border: none;
+    background: transparent;
+    cursor: zoom-out;
+  }
+
+  .viewer-frame {
+    position: relative;
+    max-width: min(1000px, 92vw);
+    background: #fff;
+    padding: 14px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.18);
+    border-radius: 4px;
+  }
+
+  .viewer-media {
+    position: relative;
+    touch-action: pan-y;
+  }
+
+  .viewer-img,
+  .viewer-ph {
+    display: block;
+    max-width: calc(min(1000px, 92vw) - 28px);
+    max-height: calc(100vh - 220px);
+    width: auto;
+    height: auto;
+    object-fit: contain;
+  }
+
+  .viewer-ph {
+    background: var(--ph-tint, #e4e2da);
+  }
+
+  .viewer-ph[hidden],
+  .viewer-img[hidden] {
+    display: none;
+  }
+
+  .viewer-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 999px;
+    background: rgba(17, 17, 17, 0.35);
+    color: #fff;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .viewer-close:hover {
+    background: rgba(17, 17, 17, 0.55);
+  }
+
+  .zone {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 33%;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+  }
+
+  .zone-prev {
+    left: 0;
+    justify-content: flex-start;
+  }
+
+  .zone-next {
+    right: 0;
+    justify-content: flex-end;
+  }
+
+  .arr {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 999px;
+    background: rgba(17, 17, 17, 0.22);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .zone:hover .arr,
+  .zone:focus-visible .arr {
+    opacity: 1;
+  }
+
+  .viewer-meta {
+    margin: 12px 2px 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+
+  .viewer-count {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  .viewer-thumbs {
+    position: relative;
+    display: flex;
+    gap: 6px;
+  }
+
+  /* Thumbnails are created by the script, so they need :global to get these styles. */
+  .viewer-thumbs :global(button) {
+    width: 76px;
+    height: 56px;
+    padding: 0;
+    border: 1px solid #fff;
+    background: var(--t, #e4e2da) center / cover no-repeat;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    opacity: 0.75;
+    cursor: pointer;
+  }
+
+  .viewer-thumbs :global(button[aria-current='true']) {
+    border: 2px solid var(--ink);
+    opacity: 1;
+  }
+
+  /* ---------- Phone (390 px) ---------- */
+  @media (max-width: 720px) {
+    .stage-wrap {
+      padding: 12px 12px 0;
+    }
+    .stage {
+      aspect-ratio: 366 / 620;
+    }
+    .scatter-title {
+      left: 5%;
+      right: 5%;
+      top: 34.5%;
+      bottom: auto;
+      height: 31%;
+      gap: 10px;
+    }
+    .st-eyebrow {
+      font-size: 10px;
+    }
+    .st-title {
+      font-size: 44px;
+      letter-spacing: -0.04em;
+    }
+    .st-sub {
+      display: none;
+    }
+    .st-btn {
+      margin-top: 0;
+      min-height: 44px;
+      padding: 10px 18px;
+      font-size: 13px;
+    }
+    .line-word {
+      right: 2%;
+      bottom: 3%;
+      font-size: 56px;
+    }
+    .sp,
+    .empty {
+      border-radius: 10px;
+    }
+    .line-nav {
+      top: 34%;
+      width: 44px;
+      height: 44px;
+    }
+    .line-nav.prev {
+      left: 6px;
+    }
+    .line-nav.next {
+      right: 6px;
+    }
+    .stage-bar {
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px 0 28px;
+      border-top: none;
+    }
+    .bar-count,
+    .bar-pick {
+      display: none;
+    }
+    .bar-phone {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+    .switch button {
+      padding: 8px 18px;
+      font-size: 13px;
+    }
+    .archive > .wrap {
+      padding-top: 64px;
+      padding-bottom: 80px;
+    }
+    .arch-title {
+      font-size: 34px;
+    }
+    .masonry {
+      columns: 2;
+      column-gap: 10px;
+    }
+    .arch-item {
+      margin-bottom: 10px;
+    }
+    .chip {
+      font-size: 10px;
+    }
+    .viewer {
+      padding: 12px;
+    }
+    .viewer-frame {
+      padding: 8px;
+      max-width: 96vw;
+    }
+    .viewer-img,
+    .viewer-ph {
+      max-width: calc(96vw - 16px);
+      max-height: calc(100vh - 200px);
+    }
+    .viewer-thumbs :global(button) {
+      width: 52px;
+      height: 40px;
+    }
+    .arr {
+      opacity: 0.8;
+      width: 44px;
+      height: 44px;
+    }
+  }
+</style>
+
+<script>
+  type Box = { x: number; y: number; w: number; h: number; on: boolean };
+  type View = 'grid' | 'scatter' | 'line';
+
+  interface ViewerItem {
+    id: string;
+    caption: string;
+    short: string;
+    alt: string;
+    tint: string;
+    ratio: number;
+    full: string | null;
+    thumb: string | null;
+  }
+
+  const stageEl = document.querySelector<HTMLElement>('[data-stage]')!;
+  const tiles = Array.from(stageEl.querySelectorAll<HTMLButtonElement>('.sp'));
+  const empties = Array.from(stageEl.querySelectorAll<HTMLElement>('[data-empty]'));
+  const viewBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-view-btn]'));
+  const prevBtn = stageEl.querySelector<HTMLButtonElement>('[data-line-prev]')!;
+  const nextBtn = stageEl.querySelector<HTMLButtonElement>('[data-line-next]')!;
+  const scatterTitle = stageEl.querySelector<HTMLElement>('.scatter-title')!;
+  const phoneMq = window.matchMedia('(max-width: 720px)');
+
+  let view: View = 'grid';
+  let offset = 0;
+  let gridCells: number[] = [];
+  let scatter: Box[] = [];
+
+  const shuffle = <T,>(arr: T[]): T[] => {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+
+  // ----- Desktop layouts (percent of a 1360 × 820 stage) -----
+  const deskCell = (c: number): Box => {
+    const w = 10.4;
+    return { x: (c % 6) * (100 / 6) + (100 / 6 - w) / 2, y: Math.floor(c / 6) * 25 + 1, w, h: 23, on: true };
+  };
+
+  function deskScatter(): Box[] {
+    const cells: { r: number; c: number }[] = [];
+    for (let r = 0; r < 4; r++)
+      for (let c = 0; c < 8; c++) {
+        if (r >= 1 && r <= 2 && c >= 2 && c <= 5) continue; // keep the centre clear for the title
+        cells.push({ r, c });
+      }
+    return shuffle(cells)
+      .slice(0, tiles.length)
+      .map((cell, j) => {
+        const centreCol = cell.c >= 2 && cell.c <= 5;
+        const maxH = centreCol && cell.r === 0 ? 15 : centreCol && cell.r === 3 ? 19 : 21;
+        const land = j % 3 === 1;
+        const ratio = land ? (3 / 4) * (1360 / 820) : (4 / 3) * (1360 / 820); // height% per width%
+        const w = Math.min(land ? 8 + Math.random() * 3 : 5.5 + Math.random() * 3.5, maxH / ratio, 11.5);
+        const h = w * ratio;
+        const x = cell.c * 12.5 + 0.5 + Math.random() * (12 - w);
+        const yMin = centreCol && cell.r === 3 ? 78 : cell.r * 25 + 1;
+        const y = yMin + Math.random() * Math.max(0, cell.r * 25 + 24 - yMin - h);
+        return { x, y, w, h, on: true };
+      });
+  }
+
+  function deskLine(i: number): Box {
+    const slot = i - offset;
+    const box = { x: 1 + slot * 19.6, y: 2, w: 18.4, h: 60, on: true };
+    if (slot < 0) return { ...box, x: -22, on: false };
+    if (slot > 4) return { ...box, x: 104, on: false };
+    return box;
+  }
+
+  // ----- Phone layouts -----
+  const phoneOrder = [0, 4, 8, 6, 10, 12, 14];
+  const phoneCell = (c: number): Box => ({
+    x: (c % 3) * 33.33 + 1.67,
+    y: Math.floor(c / 3) * 20 + 0.8,
+    w: 30,
+    h: 18.4,
+    on: true,
+  });
+
+  function phoneScatter(): Box[] {
+    return tiles.map((_, i) => {
+      if (i >= 12) return { x: 44, y: 120, w: 12, h: 9, on: false };
+      const top = i < 6;
+      const k = i % 6;
+      const deg = (top ? 200 : 20) + k * 28 + (Math.random() - 0.5) * 8;
+      const rad = (deg * Math.PI) / 180;
+      const sc = k % 2 ? 0.8 : 1; // alternate inner and outer radius
+      const w = 12 + Math.random() * 3;
+      const h = w * 0.66 * (1 + Math.random() * 0.3);
+      return { x: 50 + 40 * sc * Math.cos(rad) - w / 2, y: 50 + 41 * sc * Math.sin(rad) - h / 2, w, h, on: true };
+    });
+  }
+
+  function phoneLine(i: number): Box {
+    const slot = i - offset;
+    return { x: 13 + slot * 78, y: 3, w: 74, h: 62, on: slot === 0 };
+  }
+
+  // ----- Apply -----
+  function boxFor(i: number): Box {
+    const phone = phoneMq.matches;
+    if (view === 'grid') {
+      if (phone) return i < phoneOrder.length ? phoneCell(phoneOrder[i]) : { x: 35, y: 110, w: 30, h: 18, on: false };
+      return deskCell(gridCells[i]);
+    }
+    if (view === 'scatter') return scatter[i];
+    return phone ? phoneLine(i) : deskLine(i);
+  }
+
+  function lineMax(): number {
+    return phoneMq.matches ? tiles.length - 1 : Math.max(0, tiles.length - 5);
+  }
+
+  function render() {
+    const phone = phoneMq.matches;
+    stageEl.dataset.view = view;
+
+    tiles.forEach((t, i) => {
+      const b = boxFor(i);
+      t.style.left = `${b.x}%`;
+      t.style.top = `${b.y}%`;
+      t.style.width = `${b.w}%`;
+      t.style.height = `${b.h}%`;
+      t.classList.toggle('is-off', !b.on);
+      t.tabIndex = b.on ? 0 : -1;
+      t.setAttribute('aria-hidden', b.on ? 'false' : 'true');
+    });
+
+    empties.forEach((e, c) => {
+      const b = phone ? phoneCell(c) : deskCell(c);
+      e.hidden = phone && c >= 15;
+      e.style.left = `${b.x}%`;
+      e.style.top = `${b.y}%`;
+      e.style.width = `${b.w}%`;
+      e.style.height = `${b.h}%`;
+    });
+
+    viewBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.viewBtn === view)));
+    scatterTitle.inert = view !== 'scatter';
+
+    const isLine = view === 'line';
+    prevBtn.hidden = !isLine;
+    nextBtn.hidden = !isLine;
+    prevBtn.disabled = offset <= 0;
+    nextBtn.disabled = offset >= lineMax();
+    const label = phone ? 'photo' : 'photos';
+    prevBtn.setAttribute('aria-label', `Previous ${label}`);
+    nextBtn.setAttribute('aria-label', `Next ${label}`);
+  }
+
+  function setView(v: View) {
+    view = v;
+    if (v === 'scatter') scatter = phoneMq.matches ? phoneScatter() : deskScatter(); // reshuffle every time
+    if (v === 'line') offset = 0;
+    render();
+  }
+
+  function step(dir: 1 | -1) {
+    const by = phoneMq.matches ? 1 : 5;
+    offset = Math.min(lineMax(), Math.max(0, offset + dir * by));
+    render();
+  }
+
+  viewBtns.forEach((b) => b.addEventListener('click', () => setView(b.dataset.viewBtn as View)));
+  prevBtn.addEventListener('click', () => step(-1));
+  nextBtn.addEventListener('click', () => step(1));
+
+  // Swipe in Line view (phones).
+  let touchX: number | null = null;
+  stageEl.addEventListener('touchstart', (e) => (touchX = e.touches[0].clientX), { passive: true });
+  stageEl.addEventListener('touchend', (e) => {
+    if (touchX === null || view !== 'line') return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    touchX = null;
+    if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1);
+  });
+
+  phoneMq.addEventListener('change', () => {
+    if (view === 'scatter') scatter = phoneMq.matches ? phoneScatter() : deskScatter();
+    offset = Math.min(offset, lineMax());
+    render();
+  });
+
+  // Initial random grid, placed without animation.
+  gridCells = shuffle(Array.from({ length: 24 }, (_, c) => c));
+  render();
+  requestAnimationFrame(() => requestAnimationFrame(() => stageEl.classList.remove('no-anim')));
+
+  // "View all photos" glides to the archive.
+  scatterTitle.querySelector('a')?.addEventListener('click', (e) => {
+    const target = document.getElementById('archive');
+    if (!target) return;
+    e.preventDefault();
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    history.replaceState(null, '', '#archive');
+  });
+
+  // ---------- Archive batches ----------
+  const items = Array.from(document.querySelectorAll<HTMLElement>('[data-batch-item]'));
+  const groupsEl = Array.from(document.querySelectorAll<HTMLElement>('[data-group]'));
+  const loadMore = document.querySelector<HTMLButtonElement>('[data-load-more]')!;
+  const shownEl = document.querySelector<HTMLElement>('[data-shown]')!;
+  const sentinel = document.querySelector<HTMLElement>('[data-sentinel]')!;
+  const BATCH = 16;
+
+  function syncGroups() {
+    groupsEl.forEach((g) => {
+      g.hidden = !g.querySelector('[data-batch-item]:not([hidden])');
+    });
+    const shown = items.filter((i) => !i.hidden).length;
+    shownEl.textContent = String(shown);
+    loadMore.hidden = shown >= items.length;
+  }
+
+  function showMore() {
+    items.filter((i) => i.hidden).slice(0, BATCH).forEach((i) => (i.hidden = false));
+    syncGroups();
+  }
+
+  loadMore.addEventListener('click', showMore);
+  new IntersectionObserver(
+    (entries) => {
+      if (entries.some((e) => e.isIntersecting) && !loadMore.hidden) showMore();
+    },
+    { rootMargin: '400px 0px' },
+  ).observe(sentinel);
+  syncGroups();
+
+  // ---------- Viewer ----------
+  const data: ViewerItem[] = JSON.parse(document.getElementById('viewer-data')!.textContent || '[]');
+  const viewer = document.querySelector<HTMLElement>('[data-viewer]')!;
+  const vImg = viewer.querySelector<HTMLImageElement>('[data-viewer-img]')!;
+  const vPh = viewer.querySelector<HTMLElement>('[data-viewer-ph]')!;
+  const vCaption = viewer.querySelector<HTMLElement>('[data-viewer-caption]')!;
+  const vCount = viewer.querySelector<HTMLElement>('[data-viewer-count]')!;
+  const vThumbs = viewer.querySelector<HTMLElement>('[data-viewer-thumbs]')!;
+  const vMedia = viewer.querySelector<HTMLElement>('[data-viewer-media]')!;
+  let current = -1;
+  let opener: HTMLElement | null = null;
+
+  const wrap = (i: number) => (i + data.length) % data.length;
+
+  function show(i: number) {
+    current = wrap(i);
+    const item = data[current];
+    if (item.full) {
+      vImg.src = item.full;
+      vImg.alt = item.alt;
+      vImg.hidden = false;
+      vPh.hidden = true;
+    } else {
+      vImg.hidden = true;
+      vImg.removeAttribute('src');
+      vPh.hidden = false;
+      vPh.style.setProperty('--ph-tint', item.tint);
+      vPh.style.aspectRatio = String(item.ratio);
+      // Size the placeholder like a real photo would be: fit inside the frame limits.
+      const maxW = Math.min(1000, window.innerWidth * (phoneMq.matches ? 0.96 : 0.92)) - (phoneMq.matches ? 16 : 28);
+      const maxH = window.innerHeight - (phoneMq.matches ? 200 : 220);
+      const w = Math.min(maxW, maxH * item.ratio);
+      vPh.style.width = `${w}px`;
+      vPh.style.height = `${w / item.ratio}px`;
+      vPh.setAttribute('aria-label', `Photo placeholder: ${item.caption}`);
+    }
+    vCaption.textContent = item.short;
+    vCount.textContent = `${current + 1} / ${data.length}`;
+
+    vThumbs.innerHTML = '';
+    const n = Math.min(5, data.length);
+    const half = Math.floor(n / 2);
+    for (let d = -half; d < n - half; d++) {
+      const k = wrap(current + d);
+      const t = data[k];
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('aria-label', `Show photo: ${t.caption}`);
+      if (d === 0) b.setAttribute('aria-current', 'true');
+      b.style.setProperty('--t', t.tint);
+      if (t.thumb) b.style.backgroundImage = `url("${t.thumb}")`;
+      b.addEventListener('click', () => show(k));
+      vThumbs.appendChild(b);
+    }
+  }
+
+  function openViewer(i: number, from: HTMLElement) {
+    opener = from;
+    viewer.hidden = false;
+    document.body.classList.add('scroll-locked');
+    show(i);
+    viewer.querySelector<HTMLButtonElement>('.viewer-close')?.focus();
+  }
+
+  function closeViewer() {
+    if (viewer.hidden) return;
+    viewer.hidden = true;
+    document.body.classList.remove('scroll-locked');
+    opener?.focus();
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-open]').forEach((el) =>
+    el.addEventListener('click', () => openViewer(Number(el.dataset.open), el)),
+  );
+  viewer.querySelectorAll('[data-viewer-close]').forEach((b) => b.addEventListener('click', closeViewer));
+  viewer.querySelector('[data-viewer-prev]')!.addEventListener('click', () => show(current - 1));
+  viewer.querySelector('[data-viewer-next]')!.addEventListener('click', () => show(current + 1));
+
+  document.addEventListener('keydown', (e) => {
+    if (viewer.hidden) return;
+    if (e.key === 'Escape') closeViewer();
+    else if (e.key === 'ArrowLeft') show(current - 1);
+    else if (e.key === 'ArrowRight') show(current + 1);
+    else if (e.key === 'Tab') {
+      const f = Array.from(viewer.querySelectorAll<HTMLElement>('button:not([tabindex="-1"])'));
+      const first = f[0];
+      const last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  });
+
+  // Swipe in the viewer.
+  let vx: number | null = null;
+  vMedia.addEventListener('touchstart', (e) => (vx = e.touches[0].clientX), { passive: true });
+  vMedia.addEventListener('touchend', (e) => {
+    if (vx === null) return;
+    const dx = e.changedTouches[0].clientX - vx;
+    vx = null;
+    if (Math.abs(dx) > 40) show(current + (dx < 0 ? 1 : -1));
+  });
+</script>

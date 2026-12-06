@@ -1,0 +1,562 @@
+---
+import '@fontsource-variable/noto-sans-tamil';
+import { getCollection, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Photo from '../components/Photo.astro';
+import site from '../data/site.json';
+import story from '../data/story.json';
+import { url } from '../lib/url';
+
+const chapters = await Promise.all(
+  (await getCollection('chapters'))
+    .sort((a, b) => a.data.num.localeCompare(b.data.num))
+    .map(async (c) => ({ ...c, Content: (await render(c)).Content })),
+);
+
+// Placeholder colours while chapter photos are missing (from the mockup).
+const tints: Record<string, string> = {
+  '01': '#DAD6CB',
+  '02': '#E8E2D6',
+  '03': '#DCE4E6',
+  '04': '#E4E1DA',
+  '05': '#E3E6DC',
+  '06': '#2A2A28',
+};
+const stripTints = ['#ECEBE6', '#E6E4DD', '#EFEDE8'];
+const darkStripTints = ['#3A3A37', '#33332F', '#3A3A37'];
+---
+
+<Base title="Story" description={story.subline}>
+  <Header slot="header" current="story" sticky>
+    <nav class="chapter-bar" aria-label="Chapters">
+      <ol class="wrap pills" role="list">
+        {
+          chapters.map((c) => (
+            <li>
+              <a class="pill-ch" href={`#chapter-${c.data.num}`} data-chapter-link={c.data.num}>
+                {c.data.num} {c.data.short}
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+      <div class="track" aria-hidden="true"><div class="fill" data-chapter-fill></div></div>
+    </nav>
+  </Header>
+
+  <section class="wrap opening">
+    <p class="mono">{story.label}</p>
+    <h1 class="story-title">{story.title}</h1>
+    <p class="story-sub">{story.subline}</p>
+  </section>
+
+  {
+    chapters.map((c, i) => {
+      const dark = c.data.dark;
+      const right = i % 2 === 1;
+      return (
+        <>
+          <section
+            id={`chapter-${c.data.num}`}
+            class:list={['chapter', { dark, 'on-dark': dark }]}
+            data-chapter={c.data.num}
+            aria-labelledby={`chapter-${c.data.num}-title`}
+          >
+            <div class="ch-photo">
+              <Photo
+                id={c.data.photo}
+                placeholder={`Chapter ${c.data.num}, full width`}
+                tint={tints[c.data.num]}
+                dark={dark}
+                sizes="100vw"
+                widths={[800, 1400, 2000, 2800]}
+                class="ch-photo-img"
+              />
+              <div class:list={['ch-card', { right }]}>
+                <span class="ch-mono">CHAPTER {c.data.num}</span>
+                <h2 id={`chapter-${c.data.num}-title`} class="ch-title">
+                  {c.data.title}
+                </h2>
+                <span class="ch-mono">{c.data.placeYears}</span>
+              </div>
+            </div>
+
+            <div class="wrap ch-text">
+              <div class="ch-body">
+                <c.Content />
+              </div>
+              <blockquote class="ch-quote">
+                <p>{c.data.quote}</p>
+              </blockquote>
+            </div>
+
+            <ul class="wrap ch-strip" role="list">
+              {c.data.strip.map((id, k) => (
+                <li>
+                  <Photo
+                    id={id}
+                    placeholder={`Chapter ${c.data.num}, strip ${k + 1}`}
+                    tint={(dark ? darkStripTints : stripTints)[k % 3]}
+                    dark={dark}
+                    quiet
+                    sizes="(max-width: 720px) 100vw, 400px"
+                    widths={[400, 800]}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {c.data.num === story.interlude.afterChapter && (
+            <section class="interlude" aria-label="Thirukkural 619">
+              <figure class="kural">
+                <blockquote lang="ta" class="kural-ta">
+                  {story.interlude.tamil.map((line) => (
+                    <span class="kural-line">{line}</span>
+                  ))}
+                </blockquote>
+                <figcaption>
+                  <p class="kural-en">{story.interlude.translation}</p>
+                  <p class="kural-credit">{story.interlude.credit}</p>
+                </figcaption>
+              </figure>
+            </section>
+          )}
+        </>
+      );
+    })
+  }
+
+  <footer slot="footer" class="ending on-dark">
+    <div class="wrap ending-inner">
+      <h2 class="ending-title">{story.ending.title}</h2>
+      <div class="ending-buttons">
+        <a class="pill pill--light" href={url('/work')}>{story.ending.workLabel}</a>
+        <a class="pill pill--ghost" href={`mailto:${site.email}`}>{story.ending.contactLabel}</a>
+      </div>
+      <p class="ending-copy">{site.copyright}</p>
+    </div>
+  </footer>
+</Base>
+
+<style>
+  :global(html) {
+    scroll-padding-top: 150px; /* header + chapter bar */
+  }
+
+  @media (max-width: 720px) {
+    :global(html) {
+      scroll-padding-top: calc(var(--header-h) + 8px);
+    }
+  }
+
+  ul[role='list'],
+  ol[role='list'] {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Chapter bar (desktop only) */
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-bottom: 14px;
+  }
+
+  .pill-ch {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--tile-soft);
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-decoration: none;
+    transition:
+      background-color 0.25s ease,
+      color 0.25s ease;
+  }
+
+  .pill-ch:hover {
+    color: var(--green);
+  }
+
+  .pill-ch[aria-current='true'] {
+    background: var(--ink);
+    color: #fff;
+  }
+
+  .track {
+    height: 2px;
+    background: var(--line);
+  }
+
+  .fill {
+    height: 2px;
+    width: 16.67%;
+    background: var(--green);
+    transition: width var(--glide) var(--ease);
+  }
+
+  @media (max-width: 720px) {
+    .chapter-bar {
+      display: none;
+    }
+  }
+
+  /* Opening */
+  .opening {
+    padding-top: 120px;
+    padding-bottom: 120px;
+  }
+
+  .opening .mono {
+    margin-bottom: 20px;
+  }
+
+  .story-title {
+    font-size: clamp(52px, 8vw, 120px);
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+  }
+
+  .story-sub {
+    margin-top: 32px;
+    font-size: 22px;
+    line-height: 1.5;
+    color: var(--ink-2);
+    max-width: 620px;
+  }
+
+  /* Chapter */
+  .chapter {
+    background: #fff;
+    color: var(--ink);
+  }
+
+  .chapter.dark {
+    background: var(--ink);
+    color: #fff;
+  }
+
+  .ch-photo {
+    position: relative;
+    height: 760px;
+    display: flex;
+    align-items: flex-end;
+    padding: 0 32px 48px;
+    overflow: hidden;
+  }
+
+  .ch-photo :global(.ch-photo-img) {
+    position: absolute;
+    inset: 0;
+  }
+
+  .ch-photo :global(.ph) {
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: 24px 28px;
+  }
+
+  .ch-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-width: 560px;
+    padding: 32px 36px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.96);
+    color: var(--ink);
+  }
+
+  .ch-card.right {
+    margin-left: auto;
+  }
+
+  .dark .ch-card {
+    background: var(--ink);
+    color: #fff;
+  }
+
+  .ch-mono {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+  }
+
+  .dark .ch-mono {
+    color: #bdbdb8;
+  }
+
+  .ch-title {
+    font-size: clamp(36px, 4.5vw, 64px);
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+
+  .ch-text {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    gap: 40px 64px;
+    align-items: start;
+    padding-top: 80px;
+    padding-bottom: 40px;
+  }
+
+  .ch-body :global(p) {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.65;
+    color: #2b2b29;
+  }
+
+  .ch-body :global(p + p) {
+    margin-top: 1em;
+  }
+
+  .dark .ch-body :global(p) {
+    color: #d9d9d4;
+  }
+
+  .ch-quote {
+    margin: 0;
+    padding-left: 24px;
+    border-left: 2px solid var(--green);
+    font-family: var(--font-head);
+    font-size: 24px;
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+  }
+
+  .dark .ch-quote {
+    border-left-color: #6fa47c;
+  }
+
+  .ch-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    gap: 16px;
+    padding-bottom: 120px;
+  }
+
+  .ch-strip li {
+    height: 260px;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  /* Interlude */
+  .interlude {
+    background: var(--band);
+  }
+
+  .kural {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 120px var(--gutter);
+    text-align: center;
+  }
+
+  .kural-ta {
+    margin: 0;
+    font-family: var(--font-tamil);
+    font-size: 26px;
+    font-weight: 500;
+    line-height: 1.8;
+  }
+
+  .kural-line {
+    display: block;
+  }
+
+  .kural figcaption {
+    margin-top: 24px;
+  }
+
+  .kural-en {
+    font-size: 18px;
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+
+  .kural-credit {
+    margin-top: 12px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+  }
+
+  /* Ending */
+  .ending {
+    background: var(--ink);
+    color: #fff;
+  }
+
+  .ending-inner {
+    padding-top: 120px;
+    padding-bottom: 48px;
+  }
+
+  .ending-title {
+    font-size: clamp(40px, 5vw, 72px);
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+
+  .ending-buttons {
+    margin-top: 40px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .pill--light {
+    background: #fff;
+    border-color: #fff;
+    color: var(--ink);
+  }
+
+  .pill--light:hover {
+    background: #e6efe8;
+    border-color: #e6efe8;
+    color: var(--ink);
+  }
+
+  .pill--ghost {
+    background: transparent;
+    border-color: #5e5e5a;
+    color: #fff;
+  }
+
+  .pill--ghost:hover {
+    border-color: #fff;
+    color: #fff;
+  }
+
+  .ending-copy {
+    margin-top: 96px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.03em;
+    color: var(--ink-on-dark-muted);
+  }
+
+  /* Phone (390 px) */
+  @media (max-width: 720px) {
+    .opening {
+      padding-top: 56px;
+      padding-bottom: 64px;
+    }
+    .story-title {
+      font-size: 48px;
+    }
+    .story-sub {
+      margin-top: 20px;
+      font-size: 18px;
+    }
+    .ch-photo {
+      height: 420px;
+      padding: 0 12px 16px;
+    }
+    .ch-photo :global(.ph) {
+      padding: 14px 16px;
+    }
+    .ch-card {
+      gap: 8px;
+      padding: 18px 20px;
+      border-radius: 16px;
+    }
+    .ch-mono {
+      font-size: 11px;
+    }
+    .ch-title {
+      font-size: 34px;
+    }
+    .ch-text {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+      padding-top: 28px;
+      padding-bottom: 28px;
+    }
+    .ch-body :global(p) {
+      font-size: 16px;
+    }
+    .ch-quote {
+      padding-left: 18px;
+      font-size: 21px;
+    }
+    .ch-strip {
+      gap: 10px;
+      padding-bottom: 72px;
+    }
+    .ch-strip li {
+      height: 220px;
+    }
+    .kural {
+      padding-top: 80px;
+      padding-bottom: 80px;
+    }
+    .kural-ta {
+      font-size: 21px;
+    }
+    .kural-en {
+      font-size: 16px;
+    }
+    .ending-inner {
+      padding-top: 80px;
+    }
+    .ending-buttons .pill {
+      width: 100%;
+    }
+    .ending-copy {
+      margin-top: 56px;
+    }
+  }
+</style>
+
+<script>
+  const links = document.querySelectorAll<HTMLAnchorElement>('[data-chapter-link]');
+  const fill = document.querySelector<HTMLElement>('[data-chapter-fill]');
+  const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-chapter]'));
+  const total = sections.length;
+
+  function setActive(num: string) {
+    links.forEach((a) => {
+      if (a.dataset.chapterLink === num) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
+    });
+    const index = sections.findIndex((s) => s.dataset.chapter === num) + 1;
+    if (fill && total) fill.style.width = `${(index / total) * 100}%`;
+  }
+
+  setActive(sections[0]?.dataset.chapter ?? '01');
+
+  // The chapter crossing a band near the top of the viewport is the one in view.
+  const visible = new Set<string>();
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((e) => {
+        const num = (e.target as HTMLElement).dataset.chapter!;
+        if (e.isIntersecting) visible.add(num);
+        else visible.delete(num);
+      });
+      const current = sections.find((s) => visible.has(s.dataset.chapter!));
+      if (current) setActive(current.dataset.chapter!);
+    },
+    { rootMargin: '-30% 0px -65% 0px' },
+  );
+
+  sections.forEach((s) => observer.observe(s));
+
+  links.forEach((a) => a.addEventListener('click', () => setActive(a.dataset.chapterLink!)));
+</script>

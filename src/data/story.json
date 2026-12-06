@@ -1,0 +1,16 @@
+{
+  "label": "STORY",
+  "title": "The long way here",
+  "subline": "From sport to science, still training for both.",
+  "interlude": {
+    "afterChapter": "04",
+    "tamil": ["தெய்வத்தான் ஆகா தெனினும் முயற்சிதன்", "மெய்வருத்தக் கூலி தரும்."],
+    "translation": "Though fate-divine should make your labour vain; effort its labour's sure reward will gain.",
+    "credit": "THIRUVALLUVAR · THIRUKKURAL 619 · TR. G. U. POPE (1886)"
+  },
+  "ending": {
+    "title": "The next chapter is open.",
+    "workLabel": "See the work",
+    "contactLabel": "Get in touch"
+  }
+}

@@ -1,0 +1,83 @@
+---
+import { sdg } from '../lib/sdgs';
+
+interface Props {
+  goals: number[];
+  /** chip: white chips over a photo (featured cards). plain: compact row (grid cards). */
+  variant?: 'chip' | 'plain';
+}
+
+const { goals, variant = 'plain' } = Astro.props;
+const items = goals.map(sdg);
+---
+
+<ul class:list={['sdgs', variant]} aria-label="UN Sustainable Development Goals">
+  {
+    items.map((g) => (
+      <li class="sdg">
+        <span class="box" style={`background:${g.bg};color:${g.fg}`} aria-hidden="true">
+          {g.n}
+        </span>
+        <span class="visually-hidden">Goal {g.n}:</span>
+        {g.name}
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .sdgs {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .sdg {
+    display: inline-flex;
+    align-items: center;
+    color: #2b2b29;
+  }
+
+  .box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-weight: 500;
+    flex: none;
+  }
+
+  .chip {
+    gap: 8px;
+  }
+  .chip .sdg {
+    gap: 8px;
+    padding: 4px 10px 4px 4px;
+    background: rgba(255, 255, 255, 0.94);
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .chip .box {
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    font-size: 11px;
+  }
+
+  .plain {
+    gap: 6px 12px;
+  }
+  .plain .sdg {
+    gap: 6px;
+    font-size: 11px;
+  }
+  .plain .box {
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    font-size: 11px;
+  }
+</style>
